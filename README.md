@@ -3,7 +3,8 @@
 Ein verspieltes 3D-Einrichtungsspiel im Cartoon-Stil – im Browser, am Rechner und auf dem Handy.
 
 - **Frei einrichten:** Raum in Rechteck-, L-, T-, U- oder Z-Form bauen, Größe per +/− ändern, Boden, Wände und Möbelfarben selbst wählen, 8 Beispielräume
-- **Quests:** 10 Level mit Figuren (Mila, Ben, Oma Gerda, Kim, Leo, Lotte, Max, Paula, Sam, Gina), die sich bestimmte Möbel und Farben wünschen. Die Herausforderung steckt in kleinen und verwinkelten Räumen. Ist alles da und nichts stößt aneinander, freut sich die Figur.
+- **Quests:** 20 Rätsel-Level in 3 Kapiteln. Jede Figur bringt ein festes Inventar mit, das komplett in einen kleinen oder verwinkelten Raum passen muss. Jedes Level hat eine geprüfte saubere Lösung (ein automatischer Test stellt sie auf). Mit „Tipp“ wird ein Möbel richtig platziert – dafür gibt es weniger Sterne.
+- **Platzbedarf:** Schranktüren und Schubladen müssen aufgehen, Stühle brauchen Platz nach hinten, vor Sofa, Bett, WC, Herd, Waschmaschine usw. muss Platz sein. Der Bereich erscheint dezent auf dem Boden, wenn ein Möbel ausgewählt ist.
 - **155 Möbel und Deko** in 15 Kategorien, jedes in 15 Farben – vom Bett über die Küche bis zu Klavier, Kamin, Kratzbaum, Aquarium und Sitzsack
 - Cartoon-Grafik mit Umrisslinien und einem zufälligen Farbverlauf als Hintergrund
 - Ziehen, Drehen, Kopieren, Rückgängig, 3D-Ansicht und 2D-Draufsicht, automatisches Speichern, Teilen-Link

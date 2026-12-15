@@ -270,3 +270,24 @@ body.ready #boot { opacity: 0; pointer-events: none; }
   #toast { bottom: auto; top: calc(74px + var(--safe-t)); }
 }
 @media (max-width: 380px) { .hide-xs { display: none !important; } }
+
+/* ---------- puzzle additions ---------- */
+body.inv-mode .search, body.inv-mode #cat-chips { display: none; }
+.card { position: relative; }
+.card.used { opacity: .45; }
+.card .badge { position: absolute; top: 6px; right: 6px; min-width: 28px; height: 28px; padding: 0 6px; border-radius: 999px; background: var(--yellow); border: var(--b); font: 700 14px/24px var(--display); display: grid; place-items: center; }
+.card.used .badge { background: var(--green); color: #fff; }
+.card .badge .ic { width: 16px; height: 16px; }
+.dot.corner { position: absolute; top: 8px; left: 8px; width: 20px; height: 20px; }
+.hint.pad { padding: 14px 4px 0; }
+.checks li.rule { font-size: 14px; }
+.checks small { display: block; font-weight: 700; color: var(--muted); font-size: 12.5px; text-decoration: none; }
+.stars .off svg path, .lv-stars .off svg path { fill: #e3ddd2; }
+.lv-stars { position: absolute; top: 6px; right: 6px; display: flex; }
+.lv-stars .ic { width: 20px; height: 20px; }
+.chap { margin: 18px 4px 10px; font: 700 18px var(--display); text-align: left; }
+.inv-intro { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; margin-bottom: 10px; }
+.inv-chip { display: flex; align-items: center; gap: 6px; border: var(--b); border-radius: 12px; padding: 4px 8px 4px 4px; background: #fff; font-weight: 800; font-size: 13px; line-height: 1.15; }
+.inv-chip img { width: 40px; height: 40px; flex: none; object-fit: contain; }
+.inv-chip span { flex: 1; }
+.inv-chip .dot { width: 16px; height: 16px; }

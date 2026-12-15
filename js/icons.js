@@ -37,6 +37,7 @@ export const ICONS = {
   back: s('<path d="M15 5l-7 7 7 7"/>', 'stroke-width="2.6"'),
   lock: s('<rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 018 0v3"/>'),
   brush: s('<path d="M14 4l6 6-8.5 8.5a3 3 0 01-4.2 0l-1.8-1.8a3 3 0 010-4.2z"/><path d="M4 20c1.5-.5 2.5-1.5 2.5-3"/>'),
+  bulb: s('<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 00-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0012 3z"/>'),
   home: s('<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/>'),
   logo: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6l24 13v26L32 58 8 45V19z" fill="#ffd23f" stroke="#2b2d42" stroke-width="3.5" stroke-linejoin="round"/><path d="M8 19l24 13 24-13M32 32v26" fill="none" stroke="#2b2d42" stroke-width="3.5" stroke-linejoin="round"/><path d="M32 32L56 19v26L32 58z" fill="#ff9f43" stroke="#2b2d42" stroke-width="3.5" stroke-linejoin="round"/><path d="M15 35l9 5v-8l-9-5z" fill="#8fd3ff" stroke="#2b2d42" stroke-width="2.5" stroke-linejoin="round"/></svg>`,
 };

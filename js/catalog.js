@@ -328,6 +328,27 @@ for (const it of items) {
   it.baseColor = it.colorKey ? (c0[it.colorKey] || '#f7f4ee') : null;
   DEFS[it.id] = it;
 }
+
+// invisible usage space in front (or behind) a piece: doors, drawers, legs, chairs …
+const CLEAR = [
+  [['pax100', 'pax150', 'pax200', 'brimnesward', 'kleppstad'], { front: 55, why: 'Die Schranktüren gehen nicht auf' }],
+  [['malm3', 'malm6', 'hemnes8', 'hemnes3', 'rast', 'kullen', 'idanas', 'alex', 'hemnesschuh'], { front: 45, why: 'Die Schubladen gehen nicht auf' }],
+  [['malmnight', 'hemnesnight'], { front: 35, why: 'Die Schublade geht nicht auf' }],
+  [['billy80', 'billy40', 'billy106', 'billyoxberg', 'kallax22', 'kallax24', 'kallax42', 'kallax44', 'ivar', 'trofast', 'hemnesvitrine'], { front: 35, why: 'Man kommt nicht an das Regal' }],
+  [['metoddrawer60', 'metoddoor80', 'metoddoor40', 'metodsink', 'metodoven', 'metoddish'], { front: 70, why: 'Türen und Schubladen gehen nicht auf' }],
+  [['metodtall', 'fridge'], { front: 60, why: 'Die Kühlschranktür geht nicht auf' }],
+  [['micke', 'alexdesk', 'bekant', 'linnmon', 'simpledesk'], { front: 60, why: 'Kein Platz für den Stuhl' }],
+  [['ingolf', 'stefan', 'adde', 'lisabostuhl', 'odger', 'mammut'], { back: 35, why: 'Der Stuhl lässt sich nicht zurückschieben' }],
+  [['markus', 'flintan', 'gaming'], { back: 40, why: 'Der Stuhl lässt sich nicht zurückschieben' }],
+  [['klippan', 'ektorp3', 'kivik3', 'friheten', 'vimle', 'soderhamn', 'landskrona', 'ektorpsessel', 'strandmon', 'poang', 'rocking'], { front: 40, why: 'Kein Platz für die Beine' }],
+  [['malm160', 'malm140', 'malm90', 'hemnesbed', 'slattum', 'brimnesbed', 'tarva', 'kura', 'bunkbed'], { front: 40, why: 'Man kommt nicht ins Bett' }],
+  [['toilet', 'shower', 'godmorgon', 'piano'], { front: 55, why: 'Kein Platz davor' }],
+  [['bathtub'], { front: 50, why: 'Kein Platz zum Aussteigen' }],
+  [['washer'], { front: 60, why: 'Die Tür der Waschmaschine geht nicht auf' }],
+  [['fireplace', 'aquarium', 'toybox'], { front: 40, why: 'Kein Platz davor' }],
+  [['besta', 'lacktv', 'brimnestv', 'hemnestv'], { front: 30, why: 'Die Fächer gehen nicht auf' }],
+];
+for (const [ids, c] of CLEAR) for (const id of ids) if (DEFS[id]) DEFS[id].clear = c;
 export const ITEMS = items;
 
 export function buildItem(def, variantIndex = 0, color) {

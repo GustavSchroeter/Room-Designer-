@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { DEFS, ITEMS, CATEGORIES, buildItem } from './catalog.js';
 import { WALL_T } from './builders.js';
 import { Outliner, toonGrad, PALETTE, PAL, nearestPalette } from './toon.js';
-import { CELL, SHAPES, PRESETS, QUESTS, CHARACTERS, FLOOR_PATTERNS, FLOOR_COLORS, WALL_COLORS, needText, rect } from './rooms.js';
+import { CELL, SHAPES, PRESETS, QUESTS, CHAPTERS, CHARACTERS, FLOOR_PATTERNS, FLOOR_COLORS, WALL_COLORS, rect } from './rooms.js';
 import { avatar, figure } from './characters.js';
 import { ICONS } from './icons.js';
 
@@ -285,20 +285,47 @@ function collides(a, b) {
   for (const ra of rects(a)) for (const rb of rects(b)) { const [a0, a1] = yr(a, ra), [b0, b1] = yr(b, rb); if (Math.min(a1, b1) - Math.max(a0, b0) <= 1) continue; if (rectOverlap(ra, rb)) return true; }
   return false;
 }
-let collisions = new Map();
+let collisions = new Map(), blocked = new Map();
+function clearZone(it) {
+  const def = DEFS[it.t]; const c = def.clear; if (!c) return null;
+  const n = c.front || c.back, sg = c.front ? 1 : -1, a = rad(it.rot), lz = sg * (def.d / 2 + n / 2);
+  return { x: it.x + lz * Math.sin(a), z: it.z + lz * Math.cos(a), hw: def.w / 2 - 1, hd: n / 2 - 0.6, a };
+}
+function rectInside(r) {
+  const cs = Math.cos(r.a), sn = Math.sin(r.a); const nx = Math.max(1, Math.ceil(r.hw / 10)), nz = Math.max(1, Math.ceil(r.hd / 10));
+  const t = (lx, lz) => R.inside(r.x + lx * cs + lz * sn, r.z - lx * sn + lz * cs);
+  for (let i = 0; i <= nx; i++) { const lx = -r.hw + 2 * r.hw * i / nx; if (!t(lx, -r.hd) || !t(lx, r.hd)) return false; }
+  for (let i = 0; i <= nz; i++) { const lz = -r.hd + 2 * r.hd * i / nz; if (!t(-r.hw, lz) || !t(r.hw, lz)) return false; }
+  return true;
+}
+function zoneBlockers(it) {
+  const z = clearZone(it); if (!z) return null;
+  const res = { wall: !rectInside(z), by: [] };
+  for (const o of S.items) {
+    if (o.id === it.id) continue; const d = DEFS[o.t];
+    if (d.ground || d.tuck || d.onTop || d.mount === 'ceiling' || d.mount === 'opening') continue;
+    const oy = objs.get(o.id)?.y || 0; if (oy >= 60 || oy + d.h <= 1) continue;
+    if (rects(o).some(r => rectOverlap(z, r))) res.by.push(o.id);
+  }
+  return res.wall || res.by.length ? res : null;
+}
 function updateCollisions() {
-  collisions = new Map(); const L = S.items;
+  collisions = new Map(); blocked = new Map(); const L = S.items;
   const add = (a, b) => { if (!collisions.has(a)) collisions.set(a, []); if (b) collisions.get(a).push(b); };
   for (const it of L) if (it.invalid) add(it.id);
   for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) if (collides(L[i], L[j])) { add(L[i].id, L[j].id); add(L[j].id, L[i].id); }
-  for (const [id, o] of objs) if (o.outline) o.outline.material = collisions.has(id) ? outlineBad : outlineOk;
+  for (const it of L) { const b = zoneBlockers(it); if (b) blocked.set(it.id, b); }
+  for (const [id, o] of objs) { const bad = collisions.has(id) || blocked.has(id); if (o.outline) o.outline.material = bad ? outlineBad : outlineOk; if (o.zone) o.zone.material = blocked.has(id) ? zoneBad : zoneOk; }
 }
+const isBad = id => collisions.has(id) || blocked.has(id);
 
 /* ================================================================== */
 /* Item objects                                                        */
 /* ================================================================== */
 const outlineOk = new THREE.LineBasicMaterial({ color: '#2f7cf6', depthTest: false, transparent: true });
 const outlineBad = new THREE.LineBasicMaterial({ color: '#ef3b2d', depthTest: false, transparent: true });
+const zoneOk = new THREE.MeshBasicMaterial({ color: '#4d8fe8', transparent: true, opacity: 0.18, depthWrite: false });
+const zoneBad = new THREE.MeshBasicMaterial({ color: '#ef3b2d', transparent: true, opacity: 0.3, depthWrite: false });
 const colorHex = it => { const d = DEFS[it.t]; return d.colorKey ? (PAL[it.col]?.c || d.baseColor) : null; };
 function defaultCol(def) { return def.colorKey ? nearestPalette(def.baseColor) : null; }
 function createObj(it) {
@@ -309,7 +336,7 @@ function createObj(it) {
   const o = { root, def, y: 0, key: it.t + '|' + it.col, outline: null }; objs.set(it.id, o); return o;
 }
 function removeObj(id) { const o = objs.get(id); if (o) { itemsG.remove(o.root); objs.delete(id); } }
-function applyTransform(it) { const o = objs.get(it.id); if (o) { o.root.position.set(it.x, o.y, it.z); o.root.rotation.y = rad(it.rot); } }
+function applyTransform(it) { const o = objs.get(it.id); if (o) { o.root.position.set(it.x, o.y, it.z); o.root.rotation.y = rad(it.rot); if (o.zone) o.zone.position.y = 0.8 - o.y; } }
 function syncObjects() {
   const ids = new Set(S.items.map(i => i.id));
   for (const id of [...objs.keys()]) if (!ids.has(id)) removeObj(id);
@@ -335,8 +362,11 @@ function setSelVisual() {
   for (const [id, o] of objs) {
     if (id === S.sel) {
       if (!o.outline) { const d = o.def; if (!outlineGeo.has(d.id)) { const g = new THREE.EdgesGeometry(new THREE.BoxGeometry(d.w + 4, d.h + 4, d.d + 4)); g.translate(0, d.h / 2, 0); outlineGeo.set(d.id, g); } o.outline = new THREE.LineSegments(outlineGeo.get(d.id), outlineOk); o.outline.layers.set(1); o.outline.renderOrder = 999; o.root.add(o.outline); }
-      o.outline.material = collisions.has(id) ? outlineBad : outlineOk;
-    } else if (o.outline) { o.root.remove(o.outline); o.outline = null; }
+      o.outline.material = isBad(id) ? outlineBad : outlineOk;
+      const c = o.def.clear;
+      if (c && !o.zone) { const n = c.front || c.back, sg = c.front ? 1 : -1; const g = new THREE.PlaneGeometry(o.def.w - 2, n - 1); g.rotateX(-Math.PI / 2); o.zone = new THREE.Mesh(g, zoneOk); o.zone.position.set(0, 0.8 - o.y, sg * (o.def.d / 2 + n / 2)); o.zone.layers.set(1); o.zone.renderOrder = 5; o.root.add(o.zone); }
+      if (o.zone) o.zone.material = blocked.has(id) ? zoneBad : zoneOk;
+    } else { if (o.outline) { o.root.remove(o.outline); o.outline = null; } if (o.zone) { o.root.remove(o.zone); o.zone.geometry.dispose(); o.zone = null; } }
   }
   if (S.sel && !objs.has(S.sel)) S.sel = null;
 }
@@ -432,7 +462,7 @@ function storeKey() { return S.mode === 'quest' ? 'rd2.q.' + QUESTS[S.qi].id : '
 function commit() {
   const s = snapshot();
   if (hist[hi] !== s) { hist.splice(hi + 1); hist.push(s); if (hist.length > 100) hist.shift(); hi = hist.length - 1; if (S.mode !== 'home') lsSet(storeKey(), s); updateUndo(); }
-  updateQuest(); renderInspector(); if (catFilter === 'wanted') renderCatalog();
+  updateQuest(); renderInspector();
 }
 function resetHistory() { hist = []; hi = -1; commit(); }
 function restore(s, keepCam) {
@@ -453,6 +483,7 @@ function itemsFromSpec(list) {
     const it = { id: 'i' + (uid++), t: e.t, x: e.x ?? 0, z: e.z ?? 0, rot: e.rot ?? 0, col: e.col || defaultCol(def) };
     if (def.mount !== 'floor') it.elev = e.elev ?? def.elev;
     if (e.c) { it.x = R.x0 + e.c[0] * CELL; it.z = R.z0 + e.c[1] * CELL; }
+    if (e.rx !== undefined) { it.x = R.x0 + e.rx; it.z = R.z0 + e.rz; }
     if (e.side) {
       const inward = def.mount === 'opening' ? -WALL_T / 2 : def.d / 2; const u = e.u || 0;
       if (e.side === 'N') { it.x = u; it.z = R.minZ + inward; it.rot = 0; } if (e.side === 'S') { it.x = u; it.z = R.maxZ - inward; it.rot = 180; }
@@ -495,51 +526,62 @@ function startFree() {
   enterMode('free');
   const saved = lsGet('rd2.free');
   try { if (saved) restore(saved); else loadPreset('wohnzimmer', true); } catch { loadPreset('wohnzimmer', true); }
-  resetHistory(); rollBackground(); catFilter = 'all'; renderTopbar(); renderCatalogChips(); renderCatalog(); resize(); resetCamera();
+  resetHistory(); rollBackground(); catFilter = 'all'; search = ''; renderTopbar(); renderCatalogChips(); renderCatalog(); resize(); resetCamera();
 }
 function startQuest(i) {
-  const q = QUESTS[i]; enterMode('quest'); S.qi = i; wonShown = true;
+  const q = QUESTS[i]; enterMode('quest'); S.qi = i;
   const saved = lsGet('rd2.q.' + q.id);
   try { if (saved) restore(saved); else freshQuest(q); } catch { freshQuest(q); }
-  resetHistory(); rollBackground(); catFilter = 'wanted'; questOpen = !isSmall();
+  tips = store.get('rd2.tips.' + q.id) || 0;
+  resetHistory(); rollBackground(); questOpen = !isSmall();
   renderTopbar(); renderCatalogChips(); renderCatalog(); resize(); resetCamera();
-  wonShown = !!progress[q.id] || evalQuest().every(r => r.done);
+  wonShown = evalQuest().every(r => r.done);
   renderQuest();
-  if (progress[q.id] && evalQuest().every(r => r.done)) spawnFigure(false);
+  if (wonShown) spawnFigure(false);
   if (!saved) showIntro(q);
 }
 function freshQuest(q) {
   uid = 1; S.room = { grid: q.room.grid, h: 250, floor: { ...q.room.floor }, wall: q.room.wall, shape: 'custom' }; S.sel = null;
-  S.items = itemsFromSpec(q.openings); restore(snapshot());
+  S.items = itemsFromSpec(q.open.map(([t, x, z]) => ({ t, rx: x, rz: z }))); restore(snapshot());
 }
-function resetQuest() { const q = QUESTS[S.qi]; try { localStorage.removeItem('rd2.q.' + q.id); } catch { } clearFigure(); freshQuest(q); resetHistory(); wonShown = false; renderQuest(); renderCatalog(); toast('Level neu gestartet'); }
+function resetQuest() { const q = QUESTS[S.qi]; try { localStorage.removeItem('rd2.q.' + q.id); } catch { } tips = 0; store.set('rd2.tips.' + q.id, 0); clearFigure(); freshQuest(q); resetHistory(); wonShown = false; renderQuest(); renderCatalog(); toast('Level neu gestartet'); }
 
 /* ---------------- quest logic ---------------- */
-function evalQuest() {
+let tips = 0;
+function invStatus() {
   const q = QUESTS[S.qi]; const used = new Set();
-  const order = q.needs.map((n, i) => i).sort((a, b) => (q.needs[b].color ? 1 : 0) - (q.needs[a].color ? 1 : 0));
+  const order = q.inv.map((e, i) => i).sort((a, b) => (q.inv[b].col ? 1 : 0) - (q.inv[a].col ? 1 : 0));
   const res = [];
   for (const i of order) {
-    const n = q.needs[i]; const need = n.n || 1; let cnt = 0;
-    for (const it of S.items) { if (cnt >= need) break; if (used.has(it.id)) continue; const d = DEFS[it.t]; if (!d.tags.includes(n.tag)) continue; if (n.color && it.col !== n.color) continue; used.add(it.id); cnt++; }
-    res[i] = { text: needText(n, PAL), done: cnt >= need, color: n.color, have: cnt, need, tag: n.tag };
+    const e = q.inv[i]; let have = 0, any = 0;
+    for (const it of S.items) { if (it.t !== e.t || used.has(it.id)) continue; any++; if (have >= e.n) continue; if (e.col && it.col !== e.col) continue; used.add(it.id); have++; }
+    res[i] = { ...e, have, placed: S.items.filter(it => it.t === e.t).length };
   }
-  res.push({ text: 'Alles passt und nichts steht im Weg', done: collisions.size === 0, rule: true });
+  return res;
+}
+function evalQuest() {
+  const inv = invStatus();
+  const res = inv.map(e => ({ text: DEFS[e.t].label, done: e.have >= e.n, color: e.col, have: e.have, need: e.n, t: e.t }));
+  const anyItems = S.items.some(i => DEFS[i.t].mount !== 'opening');
+  res.push({ text: 'Nichts stößt aneinander', done: anyItems && collisions.size === 0, rule: true });
+  res.push({ text: 'Alles lässt sich benutzen', done: anyItems && blocked.size === 0, rule: true, hint: 'Türen, Schubladen, Stühle & Co. brauchen Platz' });
   return res;
 }
 let questOpen = true, wonShown = false;
 function updateQuest() {
   if (S.mode !== 'quest') return;
-  const r = evalQuest(); renderQuest();
+  const r = evalQuest(); renderQuest(); if (!drag) renderCatalog();
   const all = r.every(x => x.done);
   if (all && !wonShown && !drag) { wonShown = true; celebrate(); }
-  if (!all && fig && !progress[QUESTS[S.qi].id]) clearFigure();
+  if (!all && wonShown && !drag) { wonShown = false; clearFigure(); }
 }
+const starsFor = n => Math.max(1, 3 - n);
 function renderQuest() {
   const el = $('#quest'); if (S.mode !== 'quest') { el.innerHTML = ''; el.className = 'panel quest hidden'; return; }
   const q = QUESTS[S.qi], ch = CHARACTERS[q.who]; const r = evalQuest();
   const done = r.filter(x => x.done).length, all = done === r.length;
-  const mood = all ? 'happy' : done >= r.length - 1 ? 'neutral' : 'sad';
+  const mood = all ? 'happy' : done >= r.length - 2 ? 'neutral' : 'sad';
+  const st = starsFor(tips);
   el.className = 'panel quest ' + (questOpen ? 'open' : '') + (all ? ' won' : '');
   el.innerHTML = `
     <button class="q-head" data-q="toggle" aria-expanded="${questOpen}">
@@ -549,15 +591,44 @@ function renderQuest() {
     </button>
     <div class="q-body">
       <div class="bubble">${all ? q.happy : q.intro}</div>
-      <ul class="checks">${r.map(x => `<li class="${x.done ? 'done' : ''}"><i>${x.done ? ICONS.check : ''}</i><span>${x.text}${x.need > 1 ? ` <em>(${x.have}/${x.need})</em>` : ''}</span>${x.color ? `<b class="dot" style="background:${PAL[x.color].c}"></b>` : ''}</li>`).join('')}</ul>
-      ${all ? `<div class="q-win"><div class="stars">${ICONS.star}${ICONS.star}${ICONS.star}</div>${S.qi < QUESTS.length - 1 ? `<button class="btn primary big wide" data-q="next"><span>Nächstes Level</span>${ICONS.arrow}</button>` : `<p class="hint">Du hast alle Level geschafft!</p>`}<button class="btn wide" data-q="levels">Levelübersicht</button></div>`
-      : `<div class="btn-row"><button class="btn small" data-q="wanted">${ICONS.search}<span>Passende Möbel</span></button><button class="btn small" data-q="reset">${ICONS.undo}<span>Neu starten</span></button></div>`}
+      <ul class="checks">${r.map(x => `<li class="${x.done ? 'done' : ''} ${x.rule ? 'rule' : ''}"><i>${x.done ? ICONS.check : ''}</i><span>${x.text}${x.need > 1 ? ` <em>${x.have}/${x.need}</em>` : ''}${x.hint && !x.done ? `<small>${x.hint}</small>` : ''}</span>${x.color ? `<b class="dot" style="background:${PAL[x.color].c}" title="${PAL[x.color].n}"></b>` : ''}</li>`).join('')}</ul>
+      ${all ? `<div class="q-win"><div class="stars">${[0, 1, 2].map(i => `<span class="${i < st ? '' : 'off'}">${ICONS.star}</span>`).join('')}</div>${tips ? `<p class="hint">${tips} Tipp${tips > 1 ? 's' : ''} benutzt – schaffst du es auch ohne?</p>` : ''}${S.qi < QUESTS.length - 1 ? `<button class="btn primary big wide" data-q="next"><span>Nächstes Level</span>${ICONS.arrow}</button>` : `<p class="hint">Du hast alle Level geschafft!</p>`}<button class="btn wide" data-q="levels">Levelübersicht</button></div>`
+      : `<div class="btn-row"><button class="btn small" data-q="tip">${ICONS.bulb}<span>Tipp</span></button><button class="btn small" data-q="reset">${ICONS.undo}<span>Neu starten</span></button></div>`}
     </div>`;
 }
 function celebrate() {
-  const q = QUESTS[S.qi]; progress[q.id] = true; store.set('rd2.progress', progress);
+  const q = QUESTS[S.qi]; const st = starsFor(tips); progress[q.id] = Math.max(+progress[q.id] || 0, st); store.set('rd2.progress', progress);
   questOpen = true; renderQuest(); spawnFigure(true); confetti();
   toast(`${CHARACTERS[q.who].name} ist glücklich!`);
+}
+function solWorld(e) { return { t: e[0], x: R.x0 + e[1], z: R.z0 + e[2], rot: ((e[3] % 360) + 360) % 360, col: e[4] || null }; }
+function matchSolution() {
+  const q = QUESTS[S.qi]; const used = new Set(); const ok = [];
+  q.sol.forEach((e, i) => { const w = solWorld(e); const def = DEFS[w.t];
+    const it = S.items.find(it => !used.has(it.id) && it.t === w.t && Math.hypot(it.x - w.x, it.z - w.z) < 12 && (def.mount !== 'floor' || def.w === def.d || Math.abs(((it.rot - w.rot) % 360 + 360) % 360) < 1) && (!w.col || it.col === w.col));
+    if (it) { used.add(it.id); ok[i] = it.id; } });
+  return { ok, used };
+}
+function giveTip() {
+  const q = QUESTS[S.qi]; const { ok, used } = matchSolution();
+  const i = q.sol.findIndex((e, k) => !ok[k]); if (i < 0) { toast('Alles steht schon richtig – schau nach roten Rahmen!'); return; }
+  const w = solWorld(q.sol[i]); const def = DEFS[w.t];
+  let it = S.items.find(o => o.t === w.t && !used.has(o.id));
+  if (!it) { it = { id: 'i' + (uid++), t: w.t, x: w.x, z: w.z, rot: w.rot, col: w.col || defaultCol(def) }; if (def.mount !== 'floor') it.elev = def.elev; S.items.push(it); createObj(it); }
+  it.x = w.x; it.z = w.z; it.rot = w.rot; if (w.col) it.col = w.col;
+  syncObjects(); placeAll(); buildWalls(); updateCollisions(); setSelVisual();
+  tips++; store.set('rd2.tips.' + q.id, tips); select(it.id); commit();
+  toast(`Tipp: ${def.label} steht jetzt richtig`);
+}
+// debug / test helper: place the whole reference solution
+function applySolution(i) {
+  startQuest(i); closeModal(); const q = QUESTS[i];
+  S.items = S.items.filter(it => DEFS[it.t].mount === 'opening');
+  for (const e of q.sol) { const w = solWorld(e); const def = DEFS[w.t]; const it = { id: 'i' + (uid++), ...w, col: w.col || defaultCol(def) }; if (def.mount !== 'floor') it.elev = def.elev; S.items.push(it); }
+  syncObjects(); placeAll(); buildWalls(); updateCollisions();
+  const name = id => { const it = S.items.find(x => x.id === id); return it ? it.t : id; };
+  const moved = S.items.filter(it => DEFS[it.t].mount === 'floor').map(it => { const e = q.sol.map(solWorld).find(w => w.t === it.t && Math.hypot(it.x - w.x, it.z - w.z) < 12); return e ? null : it.t + '@' + (it.x - R.x0) + ',' + (it.z - R.z0); }).filter(Boolean);
+  return { level: i + 1, coll: [...collisions.entries()].map(([k, v]) => name(k) + '>' + v.map(name).join(',')), blocked: [...blocked.entries()].map(([k, v]) => name(k) + (v.wall ? '[wall]' : '') + '>' + v.by.map(name).join(',')), invalid: S.items.filter(i => i.invalid).map(i => i.t), moved, done: evalQuest().every(r => r.done) };
 }
 function spawnFigure(animate) {
   clearFigure(); const q = QUESTS[S.qi]; const ch = CHARACTERS[q.who];
@@ -576,8 +647,10 @@ function confetti() {
 function showIntro(q) {
   const ch = CHARACTERS[q.who];
   openModal('', `<div class="intro"><div class="intro-ava">${avatar(ch, 'neutral')}</div><div class="intro-txt"><h3>${ch.name}</h3><p class="bubble">${q.intro}</p></div></div>
-    <ul class="checks">${q.needs.map(n => `<li><i></i><span>${needText(n, PAL)}</span>${n.color ? `<b class="dot" style="background:${PAL[n.color].c}"></b>` : ''}</li>`).join('')}<li><i></i><span>Alles passt und nichts steht im Weg</span></li></ul>
+    <h5>Das muss rein</h5><div class="inv-intro">${q.inv.map(e => `<div class="inv-chip"><img alt="" ${thumbs.get(e.t) ? `src="${thumbs.get(e.t)}"` : `data-thumb="${e.t}"`}><span>${e.n > 1 ? e.n + '× ' : ''}${DEFS[e.t].label}</span>${e.col ? `<b class="dot" style="background:${PAL[e.col].c}"></b>` : ''}</div>`).join('')}</div>
+    <p class="hint">Alles muss reinpassen, nichts darf aneinanderstoßen – und Schranktüren, Schubladen und Stühle brauchen Platz zum Benutzen. Es gibt eine saubere Lösung!</p>
     <button class="btn primary big wide" data-close>Los geht’s!</button>`, 'intro-modal');
+  queueThumbs(q.inv.map(e => DEFS[e.t]));
 }
 
 /* ================================================================== */
@@ -667,29 +740,35 @@ function pump() {
 /* UI: catalog                                                         */
 /* ================================================================== */
 let catFilter = 'all', search = '';
-function wantedTags() { if (S.mode !== 'quest') return []; return evalQuest().filter(r => !r.rule && !r.done).map(r => r.tag); }
 function renderCatalogChips() {
-  const chips = [];
-  if (S.mode === 'quest') chips.push(`<button class="chip wanted ${catFilter === 'wanted' ? 'on' : ''}" data-cat="wanted">${ICONS.star}<span>Gesucht</span></button>`);
-  chips.push(`<button class="chip ${catFilter === 'all' ? 'on' : ''}" data-cat="all">Alle</button>`);
-  for (const c of CATEGORIES) if (ITEMS.some(i => i.cat === c.id) && !(S.mode === 'quest' && c.id === 'opening')) chips.push(`<button class="chip ${catFilter === c.id ? 'on' : ''}" data-cat="${c.id}">${c.name}</button>`);
+  if (S.mode === 'quest') { $('#cat-chips').innerHTML = ''; return; }
+  const chips = [`<button class="chip ${catFilter === 'all' ? 'on' : ''}" data-cat="all">Alle</button>`];
+  for (const c of CATEGORIES) if (ITEMS.some(i => i.cat === c.id)) chips.push(`<button class="chip ${catFilter === c.id ? 'on' : ''}" data-cat="${c.id}">${c.name}</button>`);
   $('#cat-chips').innerHTML = chips.join('');
 }
 function renderCatalog() {
-  if (S.mode === 'quest' && catFilter === 'opening') catFilter = 'all';
-  if (S.mode !== 'quest' && catFilter === 'wanted') catFilter = 'all';
-  const q = search.trim().toLowerCase(); const want = wantedTags();
-  let list = ITEMS.filter(i => !(S.mode === 'quest' && i.mount === 'opening'));
-  if (catFilter === 'wanted') list = list.filter(i => i.tags.some(t => want.includes(t)));
-  else if (catFilter !== 'all') list = list.filter(i => i.cat === catFilter);
-  if (q) list = list.filter(i => (i.label + ' ' + i.type + ' ' + i.name + ' ' + (CATEGORIES.find(c => c.id === i.cat)?.name || '')).toLowerCase().includes(q));
+  document.body.classList.toggle('inv-mode', S.mode === 'quest');
+  $('#cat-title').textContent = S.mode === 'quest' ? 'Inventar' : 'Möbel';
   const grid = $('#cat-grid');
+  if (S.mode === 'quest') {
+    const inv = invStatus();
+    grid.innerHTML = `<div class="cards">${inv.map(e => { const left = Math.max(0, e.n - e.placed); const d = DEFS[e.t];
+      return `<button class="card ${left ? '' : 'used'}" data-add="${e.t}" ${left ? '' : 'disabled'} title="${d.label}">
+        <div class="thumb"><img data-thumb="${e.t}" alt="" ${thumbs.get(e.t) ? `src="${thumbs.get(e.t)}" class="ready"` : ''}></div>
+        <div class="card-name">${d.label}</div>${e.col ? `<b class="dot corner" style="background:${PAL[e.col].c}"></b>` : ''}<span class="badge">${left ? '×' + left : ICONS.check}</span></button>`; }).join('')}</div>
+      <p class="hint pad">Tippe auf ein Möbel, um es in den Raum zu stellen. Wenn alles drin ist, schiebe und drehe, bis alles passt.</p>`;
+    queueThumbs(inv.map(e => DEFS[e.t])); return;
+  }
+  const q = search.trim().toLowerCase();
+  let list = ITEMS.slice();
+  if (catFilter !== 'all') list = list.filter(i => i.cat === catFilter);
+  if (q) list = list.filter(i => (i.label + ' ' + i.type + ' ' + i.name + ' ' + (CATEGORIES.find(c => c.id === i.cat)?.name || '')).toLowerCase().includes(q));
   const groups = catFilter === 'all' && !q ? CATEGORIES.map(c => ({ c, items: list.filter(i => i.cat === c.id) })) : [{ c: null, items: list }];
   grid.innerHTML = groups.filter(g => g.items.length).map(g => `${g.c ? `<h4 class="cat-h">${g.c.name}</h4>` : ''}<div class="cards">${g.items.map(i => `
-    <button class="card ${S.mode === 'quest' && i.tags.some(t => want.includes(t)) ? 'want' : ''}" data-add="${i.id}" title="${i.label}">
+    <button class="card" data-add="${i.id}" title="${i.label}">
       <div class="thumb"><img data-thumb="${i.id}" alt="" ${thumbs.get(i.id) ? `src="${thumbs.get(i.id)}" class="ready"` : ''}></div>
       <div class="card-name">${i.label}</div>
-    </button>`).join('')}</div>`).join('') || (catFilter === 'wanted' ? `<p class="empty">Alles Gesuchte ist schon im Raum! Schau, ob die Farben stimmen und nichts aneinanderstößt.</p>` : `<p class="empty">Nichts gefunden.</p>`);
+    </button>`).join('')}</div>`).join('') || `<p class="empty">Nichts gefunden.</p>`;
   queueThumbs(list);
 }
 
@@ -715,9 +794,13 @@ function renderInspector() {
 }
 function refreshWarn() {
   const it = selItem(); const w = $('#inspector .warn'); if (!it || !w) return;
-  const list = collisions.get(it.id); if (!list) { w.classList.add('hidden'); return; }
-  const names = [...new Set(list.map(id => { const o = S.items.find(x => x.id === id); return o ? DEFS[o.t].label : ''; }))];
-  w.classList.remove('hidden'); w.querySelector('span').textContent = it.invalid ? 'Passt hier nicht hinein' : names.length ? 'Stößt an: ' + names.join(', ') : 'Passt hier nicht';
+  const list = collisions.get(it.id), bl = blocked.get(it.id); if (!list && !bl) { w.classList.add('hidden'); return; }
+  const nm = ids => [...new Set(ids.map(id => { const o = S.items.find(x => x.id === id); return o ? DEFS[o.t].label : ''; }))].join(', ');
+  let msg;
+  if (it.invalid) msg = 'Passt hier nicht hinein';
+  else if (list) msg = list.length ? 'Stößt an: ' + nm(list) : 'Passt hier nicht';
+  else msg = DEFS[it.t].clear.why + (bl.wall ? ' – die Wand ist im Weg' : ' – im Weg: ' + nm(bl.by));
+  w.classList.remove('hidden'); w.querySelector('span').textContent = msg;
 }
 
 /* ================================================================== */
@@ -754,15 +837,16 @@ function changeRoom(shape, W, D) {
 function showHome(view) {
   const h = $('#home'); h.classList.remove('hidden');
   if (view === 'levels') {
-    $('#home-card').innerHTML = `<button class="icon-btn back" data-h="start" aria-label="Zurück">${ICONS.back}</button><h2>Quests</h2><p class="lead">Richte Zimmer für deine Freunde ein und mach sie glücklich!</p>
-      <div class="levels">${QUESTS.map((q, i) => { const unlocked = i === 0 || progress[QUESTS[i - 1].id] || progress[q.id]; const done = progress[q.id]; const ch = CHARACTERS[q.who];
-        return `<button class="level ${done ? 'done' : ''} ${unlocked ? '' : 'locked'}" ${unlocked ? `data-level="${i}"` : 'disabled'}><span class="lv-ava">${avatar(ch, done ? 'happy' : 'neutral')}</span><span class="lv-n">${i + 1}</span><b>${ch.name}</b><small>${q.title}</small>${done ? `<span class="lv-star">${ICONS.star}</span>` : ''}${unlocked ? '' : `<span class="lv-lock">${ICONS.lock}</span>`}</button>`; }).join('')}</div>`;
+    const card = (q, i) => { const unlocked = i === 0 || progress[QUESTS[i - 1].id] || progress[q.id]; const st = +progress[q.id] || 0; const ch = CHARACTERS[q.who];
+      return `<button class="level ${st ? 'done' : ''} ${unlocked ? '' : 'locked'}" ${unlocked ? `data-level="${i}"` : 'disabled'}><span class="lv-ava">${avatar(ch, st ? 'happy' : 'neutral')}</span><span class="lv-n">${i + 1}</span><b>${ch.name}</b><small>${q.title}</small>${st ? `<span class="lv-stars">${[0, 1, 2].map(k => `<span class="${k < st ? '' : 'off'}">${ICONS.star}</span>`).join('')}</span>` : ''}${unlocked ? '' : `<span class="lv-lock">${ICONS.lock}</span>`}</button>`; };
+    $('#home-card').innerHTML = `<button class="icon-btn back" data-h="start" aria-label="Zurück">${ICONS.back}</button><h2>Quests</h2><p class="lead">Jeder Raum hat eine perfekte Lösung. Findest du sie?</p>
+      ${CHAPTERS.map(c => `<h4 class="chap">${c.name}</h4><div class="levels">${QUESTS.slice(c.from, c.to).map((q, k) => card(q, c.from + k)).join('')}</div>`).join('')}`;
   } else {
-    const nDone = QUESTS.filter(q => progress[q.id]).length;
+    const nDone = QUESTS.filter(q => progress[q.id]).length; const nStars = QUESTS.reduce((a, q) => a + (+progress[q.id] || 0), 0);
     $('#home-card').innerHTML = `<div class="logo-big">${ICONS.logo}</div><h1>Room Designer</h1><p class="lead">Bau dir dein Traumzimmer – oder hilf deinen Freunden!</p>
       <div class="modes">
         <button class="mode m-free" data-h="free"><span class="m-ic">${ICONS.brush}</span><b>Frei einrichten</b><small>Raum bauen, Möbel stellen, Farben wählen</small></button>
-        <button class="mode m-quest" data-h="levels"><span class="m-ic">${ICONS.star}</span><b>Quests</b><small>${nDone} von ${QUESTS.length} Freunden glücklich</small></button>
+        <button class="mode m-quest" data-h="levels"><span class="m-ic">${ICONS.star}</span><b>Quests</b><small>${nDone} von ${QUESTS.length} Rätseln gelöst · ${nStars} Sterne</small></button>
       </div>`;
   }
 }
@@ -819,7 +903,7 @@ function wire() {
   };
   $('#cat-chips').onclick = e => { const b = e.target.closest('[data-cat]'); if (!b) return; catFilter = b.dataset.cat; renderCatalogChips(); renderCatalog(); $('#cat-grid').scrollTop = 0; };
   $('#cat-search').oninput = e => { search = e.target.value; renderCatalog(); };
-  $('#cat-grid').onclick = e => { const b = e.target.closest('[data-add]'); if (!b) return; addItem(b.dataset.add); if (isSmall()) document.body.classList.remove('cat-open'); };
+  $('#cat-grid').onclick = e => { const b = e.target.closest('[data-add]'); if (!b || b.disabled) return; addItem(b.dataset.add); renderCatalog(); if (isSmall()) document.body.classList.remove('cat-open'); };
   $('#fab-add').onclick = () => { if (isSmall()) document.body.classList.add('cat-open'); else { document.body.classList.remove('cat-collapsed'); resize(); } };
   $('#cat-close').onclick = () => document.body.classList.remove('cat-open');
   $('#cat-toggle').onclick = () => { document.body.classList.toggle('cat-collapsed'); resize(); };
@@ -835,7 +919,7 @@ function wire() {
     if (q === 'toggle') { questOpen = !questOpen; renderQuest(); }
     if (q === 'next') startQuest(S.qi + 1); if (q === 'levels') { goHome(); showHome('levels'); }
     if (q === 'reset') resetQuest();
-    if (q === 'wanted') { catFilter = 'wanted'; renderCatalogChips(); renderCatalog(); if (isSmall()) document.body.classList.add('cat-open'); else { document.body.classList.remove('cat-collapsed'); resize(); } }
+    if (q === 'tip') giveTip();
   };
   $('#modal-close').onclick = closeModal;
   $('#modal').onclick = e => {
@@ -883,4 +967,4 @@ function boot() {
   requestAnimationFrame(() => document.body.classList.add('ready'));
 }
 boot();
-window.__rd = { fig: () => fig, S, DEFS, thumbs, objs, cam: () => cam, collisions: () => collisions, addItem, select, setView, loadPreset, startQuest, startFree, goHome, evalQuest, req, R: () => R };
+window.__rd = { applySolution, blocked: () => blocked, fig: () => fig, S, DEFS, thumbs, objs, cam: () => cam, collisions: () => collisions, addItem, select, setView, loadPreset, startQuest, startFree, goHome, evalQuest, req, R: () => R };
