@@ -1,0 +1,31 @@
+// Minimal stroke icon set (24×24, currentColor)
+const s = (d, extra = '') => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
+export const ICONS = {
+  x: s('<path d="M6 6l12 12M18 6L6 18"/>'),
+  plus: s('<path d="M12 5v14M5 12h14"/>'),
+  undo: s('<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/>'),
+  redo: s('<path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 000 11H13"/>'),
+  walls: s('<path d="M3 20V8l9-5 9 5v12"/><path d="M3 20h18"/><path d="M9 20v-6h6v6"/>'),
+  target: s('<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>'),
+  list: s('<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>'),
+  more: s('<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>'),
+  search: s('<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>'),
+  help: s('<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 014.8.9c0 1.7-2.4 2.2-2.4 3.6"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/>'),
+  grid: s('<path d="M4 4h16v16H4zM4 12h16M12 4v16"/>'),
+  share: s('<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/>'),
+  download: s('<path d="M12 4v11M7 10l5 5 5-5M4 20h16"/>'),
+  upload: s('<path d="M12 16V5M7 10l5-5 5 5M4 20h16"/>'),
+  image: s('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 9"/>'),
+  copy: s('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/>'),
+  trash: s('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'),
+  ext: s('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/>'),
+  alert: s('<path d="M12 3l10 18H2z"/><path d="M12 10v5"/><circle cx="12" cy="18" r=".6" fill="currentColor"/>'),
+  rotL: s('<path d="M4 4v6h6"/><path d="M4.5 13a8 8 0 102.3-6.4L4 10"/>'),
+  rotR: s('<path d="M20 4v6h-6"/><path d="M19.5 13a8 8 0 11-2.3-6.4L20 10"/>'),
+  move: s('<path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/>'),
+  cube: s('<path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/>'),
+  ruler: s('<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>'),
+  sofa: s('<path d="M4 11V8a2 2 0 012-2h12a2 2 0 012 2v3"/><path d="M2 13a2 2 0 014 0v2h12v-2a2 2 0 014 0v5H2z"/><path d="M5 18v2M19 18v2"/>'),
+  sparkle: s('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>'),
+};
+export const LOGO = `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3l12 6.5v13L16 29 4 22.5v-13z" fill="#2f6b5a"/><path d="M4 9.5L16 16l12-6.5M16 16v13" stroke="#f5efe4" stroke-width="1.6" fill="none" stroke-linejoin="round"/><path d="M8.5 18.3l4.5 2.4v-4.2l-4.5-2.4z" fill="#e7b36a"/></svg>`;

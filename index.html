@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <title>Room Designer – Räume in 3D einrichten</title>
+  <meta name="description" content="Raum ausmessen, Möbel nach IKEA-Maßen platzieren und in 3D ansehen – direkt im Browser.">
+  <meta name="theme-color" content="#e8e4dd">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3l12 6.5v13L16 29 4 22.5v-13z' fill='%232f6b5a'/%3E%3Cpath d='M4 9.5L16 16l12-6.5M16 16v13' stroke='%23f5efe4' stroke-width='1.6' fill='none'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+  { "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/" } }
+  </script>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="scene" aria-label="3D-Ansicht des Raums"></canvas>
+    <div id="labels">
+      <div class="lbl sel" id="lbl-sel"></div>
+      <div class="lbl dim" id="lbl-w"></div>
+      <div class="lbl dim" id="lbl-d"></div>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3l12 6.5v13L16 29 4 22.5v-13z" fill="#2f6b5a"/><path d="M4 9.5L16 16l12-6.5M16 16v13" stroke="#f5efe4" stroke-width="1.6" fill="none" stroke-linejoin="round"/><path d="M8.5 18.3l4.5 2.4v-4.2l-4.5-2.4z" fill="#e7b36a"/></svg>
+      <span>Room Designer</span>
+    </div>
+    <button id="btn-room" class="room-btn" title="Raummaße, Boden, Wandfarbe, Beispielräume">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/></svg>
+      <span id="room-size">–</span>
+    </button>
+    <div class="seg" id="view-seg" role="tablist">
+      <button data-view="3d" class="on">3D</button>
+      <button data-view="2d">2D</button>
+    </div>
+    <div class="spacer"></div>
+    <div class="tools">
+      <button id="btn-undo" class="icon-btn" data-icon="undo" title="Rückgängig (Strg+Z)" aria-label="Rückgängig"></button>
+      <button id="btn-redo" class="icon-btn" data-icon="redo" title="Wiederholen" aria-label="Wiederholen"></button>
+      <button id="btn-walls" class="icon-btn hide-sm" data-icon="walls" title="Wände: automatisch / alle / niedrig" aria-label="Wände"></button>
+      <button id="btn-cam" class="icon-btn hide-sm" data-icon="target" title="Ansicht zurücksetzen" aria-label="Ansicht zurücksetzen"></button>
+      <button id="btn-list" class="icon-btn hide-sm" data-icon="list" title="Einkaufsliste" aria-label="Einkaufsliste"></button>
+      <button id="btn-share" class="icon-btn hide-sm" data-icon="share" title="Teilen & Exportieren" aria-label="Teilen"></button>
+      <button id="btn-help" class="icon-btn hide-sm" data-icon="help" title="Hilfe" aria-label="Hilfe"></button>
+      <button id="btn-menu" class="icon-btn" data-icon="more" title="Mehr" aria-label="Mehr"></button>
+    </div>
+    <div id="menu" class="menu hidden">
+      <button data-m="room">Raum &amp; Beispielräume</button>
+      <button data-m="list" class="show-sm">Einkaufsliste</button>
+      <button data-m="share" class="show-sm">Teilen &amp; Exportieren</button>
+      <button data-m="walls" class="show-sm">Wände umschalten</button>
+      <button data-m="cam" class="show-sm">Ansicht zurücksetzen</button>
+      <button data-m="snap">Raster 5 cm: <b>an</b></button>
+      <button data-m="clear">Alle Möbel entfernen</button>
+      <button data-m="help" class="show-sm">Hilfe</button>
+    </div>
+  </header>
+
+  <aside id="catalog" class="panel" aria-label="Möbelkatalog">
+    <div class="cat-head">
+      <div class="cat-title"><h2>Möbel</h2><button id="cat-toggle" class="icon-btn ghost hide-sm" title="Katalog ein-/ausklappen" aria-label="Katalog einklappen"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button><button id="cat-close" class="icon-btn ghost show-sm" data-icon="x" aria-label="Schließen"></button></div>
+      <label class="search" data-icon="search"><input id="cat-search" type="search" placeholder="Suchen – z. B. BILLY, Sofa, Lampe" autocomplete="off"></label>
+      <div id="cat-chips" class="chips"></div>
+    </div>
+    <div id="cat-grid" class="cat-grid"></div>
+  </aside>
+
+  <button id="fab-add" class="fab" data-icon="plus"><span>Möbel</span></button>
+
+  <aside id="inspector" class="panel hidden" aria-label="Ausgewähltes Möbel"></aside>
+
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head"><h3 id="modal-title"></h3><button id="modal-close" class="icon-btn ghost" data-icon="x" aria-label="Schließen"></button></div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="hint" class="hint-bar hide-sm">Ziehen = verschieben · <kbd>R</kbd> drehen · <kbd>Entf</kbd> löschen · Rechtsklick ziehen = Ansicht schieben</div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <div id="boot"><div class="spinner"></div><p>Raum wird aufgebaut …</p></div>
+  <noscript><p style="padding:2rem">Bitte JavaScript aktivieren.</p></noscript>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
