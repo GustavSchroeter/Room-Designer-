@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { toonGrad } from './toon.js';
 
 export const WALL_T = 12; // wall thickness in cm
 
@@ -45,25 +46,29 @@ function fabricTex() {
 /* ---------- materials ---------- */
 const matCache = new Map();
 function cached(key, make) { let m = matCache.get(key); if (!m) { m = make(); matCache.set(key, m); } return m; }
+const T = (c, extra = {}) => new THREE.MeshToonMaterial({ color: c, gradientMap: toonGrad(), ...extra });
 export const M = {
-  wood: c => cached('w' + c, () => new THREE.MeshStandardMaterial({ color: c, map: woodTex(), roughness: 0.72 })),
-  paint: c => cached('p' + c, () => new THREE.MeshStandardMaterial({ color: c, roughness: 0.55 })),
-  lacquer: c => cached('l' + c, () => new THREE.MeshStandardMaterial({ color: c, roughness: 0.28 })),
-  fabric: c => cached('f' + c, () => new THREE.MeshStandardMaterial({ color: c, map: fabricTex(), roughness: 1 })),
-  leather: c => cached('le' + c, () => new THREE.MeshStandardMaterial({ color: c, roughness: 0.5 })),
-  metal: (c = '#9a9a9a') => cached('m' + c, () => new THREE.MeshStandardMaterial({ color: c, metalness: 0.8, roughness: 0.38 })),
-  chrome: () => cached('chrome', () => new THREE.MeshStandardMaterial({ color: '#e4e6e8', metalness: 1, roughness: 0.12 })),
-  steel: () => cached('steel', () => new THREE.MeshStandardMaterial({ color: '#c9ccce', metalness: 0.9, roughness: 0.3 })),
-  glass: () => cached('glass', () => new THREE.MeshStandardMaterial({ color: '#d6e7ee', transparent: true, opacity: 0.25, roughness: 0.05, depthWrite: false })),
-  plastic: c => cached('pl' + c, () => new THREE.MeshStandardMaterial({ color: c, roughness: 0.42 })),
-  ceramic: (c = '#f6f6f3') => cached('ce' + c, () => new THREE.MeshStandardMaterial({ color: c, roughness: 0.12 })),
-  leaf: c => cached('lf' + c, () => new THREE.MeshStandardMaterial({ color: c, roughness: 0.75, flatShading: true })),
-  shade: c => cached('sh' + c, () => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, emissive: new THREE.Color(c), emissiveIntensity: 0.28, side: THREE.DoubleSide })),
-  bulb: () => cached('bulb', () => new THREE.MeshStandardMaterial({ color: '#fff6e0', emissive: '#ffe7b0', emissiveIntensity: 1.4 })),
-  screen: () => cached('screen', () => new THREE.MeshStandardMaterial({ color: '#0d1014', roughness: 0.12, metalness: 0.4 })),
-  dark: () => cached('dark', () => new THREE.MeshStandardMaterial({ color: '#2b2b2b', roughness: 0.6 })),
-  mirror: () => cached('mirror', () => new THREE.MeshStandardMaterial({ color: '#e9eff1', metalness: 1, roughness: 0.04 })),
-  vertex: () => cached('vertex', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 })),
+  wood: c => cached('w' + c, () => T(c)),
+  paint: c => cached('p' + c, () => T(c)),
+  lacquer: c => cached('l' + c, () => T(c)),
+  fabric: c => cached('f' + c, () => T(c)),
+  leather: c => cached('le' + c, () => T(c)),
+  metal: (c = '#9aa3ad') => cached('m' + c, () => T(c)),
+  chrome: () => cached('chrome', () => T('#d6dde3')),
+  steel: () => cached('steel', () => T('#bcc4cb')),
+  glass: () => cached('glass', () => new THREE.MeshBasicMaterial({ color: '#cdeeff', transparent: true, opacity: 0.32, depthWrite: false })),
+  plastic: c => cached('pl' + c, () => T(c)),
+  ceramic: (c = '#fbfbf8') => cached('ce' + c, () => T(c)),
+  leaf: c => cached('lf' + c, () => T(c)),
+  shade: c => cached('sh' + c, () => T(c, { emissive: new THREE.Color(c), emissiveIntensity: 0.3, side: THREE.DoubleSide })),
+  bulb: () => cached('bulb', () => new THREE.MeshBasicMaterial({ color: '#fff4c2' })),
+  screen: () => cached('screen', () => T('#283041')),
+  dark: () => cached('dark', () => T('#3b3f46')),
+  mirror: () => cached('mirror', () => T('#cfeafb')),
+  vertex: () => cached('vertex', () => T('#ffffff', { vertexColors: true })),
+  water: () => cached('water', () => new THREE.MeshBasicMaterial({ color: '#5cc8ff', transparent: true, opacity: 0.45, depthWrite: false })),
+  fire: () => cached('fire', () => new THREE.MeshBasicMaterial({ color: '#ffb02e' })),
+  fire2: () => cached('fire2', () => new THREE.MeshBasicMaterial({ color: '#ff6a2b' })),
 };
 export function finish(kind, c) { return (M[kind] || M.paint)(c); }
 function shadeColor(hex, f) { const c = new THREE.Color(hex); c.multiplyScalar(f); return '#' + c.getHexString(); }
@@ -119,7 +124,7 @@ function handle(k, type, x, y, z, vertical, m, len = 12) {
 }
 
 /* ---------- books & decor filling a shelf compartment ---------- */
-const BOOK_COLORS = ['#7a2e2e', '#2f4a63', '#d9cbb0', '#3f5b45', '#c49a3c', '#5a4b6b', '#e8e2d6', '#a8543a', '#264040', '#b9b2a6', '#1f2326', '#8f6b4a'];
+const BOOK_COLORS = ['#ef5350', '#4d8fe8', '#ffd23f', '#5cbf6b', '#ff9f43', '#a37be0', '#f7f4ee', '#f7a1c4', '#7ee0c3', '#3b3f46', '#8fd3ff', '#d9a86c'];
 function fillCompartment(parts, r, x0, x1, y, hmax, depth, zBack) {
   if (hmax < 14 || r() < 0.18) return;
   let x = x0 + 0.5 + r() * 4;
@@ -155,7 +160,7 @@ function paint(g, col) {
 function flushParts(k, parts) {
   if (!parts.length) return;
   const geo = mergeGeometries(parts.map(g => g.index ? g.toNonIndexed() : g));
-  const o = new THREE.Mesh(geo, M.vertex()); o.castShadow = o.receiveShadow = true; k.add(o);
+  const o = new THREE.Mesh(geo, M.vertex()); o.castShadow = o.receiveShadow = true; o.userData.noOutline = false; k.add(o);
 }
 
 /* =================================================================== */
@@ -657,7 +662,7 @@ function rugTex(pattern, a, b, round) {
     if (pattern === 'rings') { g.strokeStyle = b; for (let i = 1; i < 8; i++) { g.lineWidth = 6; g.beginPath(); g.arc(s / 2, s / 2, i * s / 16, 0, Math.PI * 2); g.stroke(); } }
     if (pattern === 'jute') { for (let y = 0; y < s; y += 6) { g.fillStyle = `rgba(80,60,30,${0.08 + r() * 0.1})`; g.fillRect(0, y, s, 3); } for (let x = 0; x < s; x += 6) { g.fillStyle = `rgba(255,240,210,${0.05 + r() * 0.08})`; g.fillRect(x, 0, 2, s); } }
     // pile noise
-    const img = g.getImageData(0, 0, s, s); const shag = pattern === 'shag' ? 40 : 16;
+    const img = g.getImageData(0, 0, s, s); const shag = pattern === 'shag' ? 18 : 4;
     for (let i = 0; i < img.data.length; i += 4) { const n = (r() - 0.5) * shag; img.data[i] += n; img.data[i + 1] += n; img.data[i + 2] += n; }
     g.putImageData(img, 0, 0);
   });
@@ -665,7 +670,7 @@ function rugTex(pattern, a, b, round) {
   rugTexCache.set(key, t); return t;
 }
 export function rug(p, c) {
-  const k = new Kit(); const m = new THREE.MeshStandardMaterial({ color: '#ffffff', map: rugTex(p.pattern || 'plain', c.a, c.b || c.a, !!p.round), roughness: 1 });
+  const k = new Kit(); const m = new THREE.MeshToonMaterial({ color: '#ffffff', gradientMap: toonGrad(), map: rugTex(p.pattern || 'plain', c.a, c.b || c.a, !!p.round) });
   const th = p.pattern === 'shag' ? 2.5 : 1;
   let o;
   if (p.round) o = k.cyl(p.w / 2, p.w / 2, th, 0, 0, 0, m, 64); else o = k.box(p.w, th, p.d, 0, 0, 0, m, 0.4);
@@ -878,7 +883,7 @@ export function picture(p, c) {
   const k = new Kit(); const { w, d, h } = p;
   k.box(w, h, d, 0, 0, 0, M.paint(c.frame || '#1e1e1e'), 0.2);
   k.box(w - 3, h - 3, 0.2, 0, 1.5, d / 2, M.paint('#f6f4ef'), 0);
-  const art = new THREE.Mesh(new THREE.PlaneGeometry(w - 14, h - 14), new THREE.MeshStandardMaterial({ map: artTex(p.seed || 3, c.palette || ['#efe9df', '#c8553d', '#2f4858', '#f2c57c']), roughness: 0.9 }));
+  const art = new THREE.Mesh(new THREE.PlaneGeometry(w - 14, h - 14), new THREE.MeshBasicMaterial({ map: artTex(p.seed || 3, c.palette || ['#fff6e5', '#ef5350', '#4d8fe8', '#ffd23f']) }));
   art.position.set(0, h / 2, d / 2 + 0.15); k.add(art);
   return k.g;
 }
@@ -907,8 +912,8 @@ export function door(p, c) {
     for (const s of [-1, 1]) { k.box(2, 2, 3.5, lw / 2 - 6, 103, s * (d / 2 + 0.5) - (s < 0 ? 4 : 0), M.chrome(), 0.8); k.box(12, 2, 2, lw / 2 - 11, 103, s * (d / 2 + 2.5) - (s < 0 ? 4 : 0), M.chrome(), 0.8); }
     // swing arc on the floor (inside the room)
     const ring = new THREE.Mesh(new THREE.RingGeometry(lw - 1, lw, 48, 1, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#8a8f94', transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }));
-    ring.rotation.x = -Math.PI / 2; ring.position.set(-lw / 2, 0.4, d / 2); ring.rotation.z = Math.PI * 1.5; ring.userData.noShadow = true; k.add(ring);
-    const line = new THREE.Mesh(new THREE.PlaneGeometry(lw, 0.8), ring.material); line.rotation.x = -Math.PI / 2; line.rotation.z = Math.PI / 2; line.position.set(-lw / 2, 0.4, d / 2 + lw / 2); k.add(line);
+    ring.rotation.x = -Math.PI / 2; ring.position.set(-lw / 2, 0.4, d / 2); ring.rotation.z = Math.PI * 1.5; ring.userData.noShadow = true; k.add(ring); ring.layers.set(1);
+    const line = new THREE.Mesh(new THREE.PlaneGeometry(lw, 0.8), ring.material); line.rotation.x = -Math.PI / 2; line.rotation.z = Math.PI / 2; line.position.set(-lw / 2, 0.4, d / 2 + lw / 2); k.add(line); line.layers.set(1);
   }
   return k.g;
 }
@@ -927,5 +932,198 @@ export function windowObj(p, c) {
 export function passage(p, c) {
   const k = new Kit(); const { w, h } = p; const d = WALL_T; const fr = M.paint(c.frame || '#f4f3ef');
   k.box(3, h, d + 2, -w / 2 + 1.5, 0, 0, fr, 0.3); k.box(3, h, d + 2, w / 2 - 1.5, 0, 0, fr, 0.3); k.box(w, 3, d + 2, 0, h - 3, 0, fr, 0.3);
+  return k.g;
+}
+
+
+/* =================================================================== */
+/* EXTRA CARTOON FURNITURE                                               */
+/* =================================================================== */
+export function beanbag(p, c) {
+  const k = new Kit(); const { w, h } = p; const F = M.fabric(c.fabric);
+  const b = k.sphere(w / 2, 0, h * 0.42, 0, F, 24); b.scale.y = (h * 0.85) / w; 
+  const top = k.sphere(w * 0.36, 0, h * 0.78, -w * 0.12, F, 20); top.scale.set(1, 0.55, 0.9);
+  return k.g;
+}
+export function piano(p, c) {
+  const k = new Kit(); const { w, d, h } = p; const B = M.lacquer(c.body);
+  k.box(w, h - 2, 34, 0, 2, -d / 2 + 17, B, 1.5);
+  for (const s of [-1, 1]) { k.box(5, 72, d - 4, s * (w / 2 - 2.5), 0, 2, B, 1); k.box(6, 6, 6, s * (w / 2 - 8), 0, d / 2 - 6, B, 1); }
+  k.box(w - 10, 8, d - 32, 0, 66, -d / 2 + 34 + (d - 32) / 2 - 2, B, 1);
+  k.box(w - 14, 2, 16, 0, 74, d / 2 - 14, M.paint('#fbfbf8'), 0.3);
+  for (let i = 0; i < 26; i++) { if ([2, 6, 9, 13, 16, 20, 23].includes(i % 28)) continue; k.box(1.6, 1.4, 9, -w / 2 + 12 + i * (w - 24) / 26, 75.5, d / 2 - 17, M.dark(), 0.2); }
+  k.box(w - 4, 3, 36, 0, h - 3, -d / 2 + 18, B, 1);
+  k.box(30, 20, 2, 0, 90, -d / 2 + 35, M.paint('#fff6e5'), 0.4);
+  return k.g;
+}
+export function fireplace(p, c) {
+  const k = new Kit(); const { w, d, h } = p; const B = M.paint(c.body);
+  k.box(w, h - 8, d - 6, 0, 0, -3, B, 1.5);
+  k.box(w + 8, 7, d + 2, 0, h - 8, 0, M.wood(c.mantel || '#8a5a3c'), 1.5);
+  k.box(w * 0.55, h * 0.5, 4, 0, 8, d / 2 - 5, M.dark(), 1.2);
+  k.box(w * 0.7, 6, 12, 0, 0, d / 2 - 2, M.paint(shadeColor(c.body, 0.8)), 1);
+  for (const [x, s] of [[-10, 1], [8, 0.8], [0, 1.25]]) {
+    const f = k.cyl(0, 7 * s, 22 * s, x, 14, d / 2 - 12, M.fire2(), 10); f.castShadow = false;
+    const f2 = k.cyl(0, 4 * s, 15 * s, x, 14, d / 2 - 10, M.fire(), 10); f2.castShadow = false;
+  }
+  for (const x of [-12, 4]) { const l = k.cyl(3, 3, 26, x, 12, d / 2 - 13, M.wood('#8a5a3c'), 10); l.rotation.z = Math.PI / 2; l.position.y = 13; }
+  return k.g;
+}
+export function catTree(p, c) {
+  const k = new Kit(); const { w, d, h } = p; const F = M.fabric(c.fabric); const rope = M.paint('#e6cf9d');
+  k.box(w, 6, d, 0, 0, 0, F, 2.5);
+  k.cyl(5, 5, h * 0.45, -w / 4, 6, -d / 4, rope, 14); k.cyl(5, 5, h * 0.8, w / 4, 6, d / 5, rope, 14);
+  k.box(w * 0.62, 4, d * 0.6, -w / 5, h * 0.45 + 6, -d / 6, F, 2);
+  k.box(w * 0.5, 22, d * 0.5, w / 5, h * 0.55, d / 6, F, 4);
+  k.cyl(8, 8, 0.5, w / 5, h * 0.55 + 6, d / 6 + d * 0.25 + 0.1, M.dark(), 20).rotation.x = Math.PI / 2;
+  k.cyl(w * 0.28, w * 0.28, 5, w / 4, h - 5, d / 5, F, 24);
+  k.sphere(4, -w / 4 + 6, h * 0.3, -d / 4 + 6, M.plastic('#ef5350'), 10);
+  return k.g;
+}
+export function dogBed(p, c) {
+  const k = new Kit(); const { w, d, h } = p; const F = M.fabric(c.fabric);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(w / 2 - 8, 9, 12, 32), F); ring.rotation.x = Math.PI / 2; ring.scale.set(1, d / w, 1.4); ring.position.y = h - 10; ring.castShadow = true; k.add(ring);
+  const base = k.cyl(w / 2 - 6, w / 2 - 6, 8, 0, 0, 0, M.fabric(c.inner || '#f3e2c0'), 32); base.scale.z = d / w;
+  const bone = k.box(16, 3, 4, 8, 8, 4, M.paint('#fbfbf8'), 1.5); bone.rotation.y = 0.6;
+  return k.g;
+}
+export function toyBox(p, c) {
+  const k = new Kit(); const { w, d, h } = p; const B = M.paint(c.body);
+  k.box(w, h - 6, d, 0, 0, 0, B, 2);
+  const lid = k.box(w + 2, 5, d + 2, 0, h - 6, 0, M.paint(shadeColor(c.body, 0.85)), 2); lid.rotation.x = 0;
+  const cols = ['#ef5350', '#ffd23f', '#4d8fe8', '#5cbf6b'];
+  cols.forEach((cc, i) => { const b = k.box(10, 10, 10, -w / 2 + 14 + i * (w - 28) / 3, h - 1, (i % 2 ? 6 : -6), M.plastic(cc), 1.5); b.rotation.y = i * 0.5; });
+  k.sphere(7, w / 2 - 12, h + 6, -d / 2 + 12, M.plastic('#ff9f43'), 14);
+  k.cyl(4, 4, 0.6, -w / 4, h * 0.45, d / 2, M.plastic('#ffd23f'), 5).rotation.x = Math.PI / 2;
+  k.cyl(4, 4, 0.6, w / 4, h * 0.45, d / 2, M.plastic('#4d8fe8'), 4).rotation.x = Math.PI / 2;
+  return k.g;
+}
+export function bunkBed(p, c) {
+  const k = new Kit(); const { w, d, h } = p; const fr = M.wood(c.frame);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) k.box(6, h, 6, sx * (w / 2 - 3), 0, sz * (d / 2 - 3), fr, 1);
+  for (const y of [18, 112]) {
+    for (const sx of [-1, 1]) k.box(4, 10, d - 12, sx * (w / 2 - 2), y, 0, fr, 0.8);
+    for (const sz of [-1, 1]) k.box(w - 12, 10, 4, 0, y, sz * (d / 2 - 2), fr, 0.8);
+    k.box(w - 10, 12, d - 12, 0, y + 6, 0, M.fabric('#fbfbf8'), 3);
+    k.box(w - 6, 5, d * 0.62, 0, y + 17, d * 0.17, M.fabric(c.linen || '#8fd3ff'), 2.5);
+    k.box(w * 0.55, 9, 30, 0, y + 17, -d / 2 + 24, M.fabric('#fff6e5'), 4);
+  }
+  for (const sz of [-1, 1]) k.box(w - 12, 20, 3, 0, h - 22, sz * (d / 2 - 2), fr, 0.8);
+  k.box(w - 12, 20, 3, w / 2 - 2, h - 22, -d / 4, fr, 0.8).rotation.y = Math.PI / 2;
+  for (let i = 0; i < 5; i++) k.box(3, 3, 32, w / 2 + 1, 25 + i * 22, d / 2 - 40, fr, 0.6);
+  for (const z of [d / 2 - 24, d / 2 - 56]) k.box(3, h - 30, 4, w / 2 + 1, 0, z, fr, 0.8);
+  return k.g;
+}
+export function rockingChair(p, c) {
+  const k = new Kit(); const { w, d, h } = p; const fr = M.wood(c.frame); const F = M.fabric(c.fabric || '#fff6e5');
+  for (const s of [-1, 1]) {
+    const r = new THREE.Mesh(new THREE.TorusGeometry(d * 0.9, 1.6, 6, 40, 0.9), fr); r.rotation.y = Math.PI / 2; r.rotation.x = 0; r.rotation.z = -Math.PI / 2 - 0.45;
+    r.position.set(s * (w / 2 - 4), d * 0.9 + 2, 0); r.castShadow = true; k.add(r);
+    k.box(3, 38, 3, s * (w / 2 - 4), 4, d / 2 - 16, fr, 0.6); k.box(3, h - 6, 3, s * (w / 2 - 4), 4, -d / 2 + 14, fr, 0.6).rotation.x = -0.12;
+    k.box(4, 3, d - 26, s * (w / 2 - 4), 60, 0, fr, 1);
+  }
+  k.box(w - 6, 4, d - 28, 0, 40, 0, fr, 1);
+  k.box(w - 12, 6, d - 32, 0, 44, 0, F, 3);
+  for (let i = 0; i < 4; i++) { const sl = k.box(w - 8, 6, 2.5, 0, 58 + i * 11, -d / 2 + 14 - i * 1.3, fr, 0.8); sl.rotation.x = -0.12; }
+  return k.g;
+}
+export function aquarium(p, c) {
+  const k = new Kit(); const { w, d, h } = p; const B = M.paint(c.body);
+  k.box(w, 70, d, 0, 0, 0, B, 1.5);
+  k.box(w - 4, h - 72, d - 4, 0, 70, 0, M.glass(), 0);
+  k.box(w - 8, h - 82, d - 8, 0, 72, 0, M.water(), 0);
+  k.box(w - 6, 4, d - 6, 0, 72, 0, M.paint('#f3e2c0'), 1);
+  k.box(w, 4, d, 0, h - 4, 0, B, 1);
+  const r = rng(5);
+  for (let i = 0; i < 4; i++) { const f = k.sphere(3, (r() - 0.5) * (w - 24), 85 + r() * (h - 105), (r() - 0.5) * (d - 16), M.plastic(['#ff9f43', '#ffd23f', '#ef5350', '#f7a1c4'][i]), 10); f.scale.set(1.6, 1, 0.6); }
+  for (let i = 0; i < 4; i++) k.box(1.5, 15 + r() * 15, 1.5, -w / 2 + 10 + i * 8, 76, -d / 4, M.leaf('#5cbf6b'), 0.5);
+  return k.g;
+}
+export function wallClock(p, c) {
+  const k = new Kit(); const { w, d } = p;
+  const f = k.cyl(w / 2, w / 2, d, 0, 0, 0, M.paint(c.frame), 32); f.rotation.x = Math.PI / 2; f.position.set(0, w / 2, 0);
+  const face = k.cyl(w / 2 - 2.5, w / 2 - 2.5, 0.5, 0, 0, d / 2, M.paint('#fffdf8'), 32); face.rotation.x = Math.PI / 2; face.position.set(0, w / 2, d / 2);
+  const h1 = k.box(1.4, w * 0.28, 0.6, 0, w / 2, d / 2 + 0.6, M.dark(), 0.2); h1.geometry = h1.geometry.clone(); h1.geometry.translate(0, w * 0.14 - 0, 0); h1.position.y = w / 2; h1.rotation.z = -0.7;
+  const h2 = k.box(1, w * 0.38, 0.6, 0, w / 2, d / 2 + 0.9, M.dark(), 0.2); h2.geometry = h2.geometry.clone(); h2.geometry.translate(0, w * 0.19, 0); h2.position.y = w / 2; h2.rotation.z = 1.9;
+  return k.g;
+}
+export function coatRack(p, c) {
+  const k = new Kit(); const { w, h } = p; const fr = M.wood(c.frame);
+  k.cyl(w / 2 - 6, w / 2 - 4, 4, 0, 0, 0, fr, 24);
+  k.cyl(2.2, 2.6, h - 8, 0, 4, 0, fr, 12);
+  k.sphere(4, 0, h - 3, 0, fr, 12);
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.4; const hk = k.cyl(1, 1, 16, Math.cos(a) * 6, h - 22, Math.sin(a) * 6, fr, 8); hk.rotation.z = Math.cos(a) * 0.9; hk.rotation.x = -Math.sin(a) * 0.9; }
+  const coat = k.box(30, 60, 12, 10, h - 85, 6, M.fabric('#ef5350'), 5); coat.rotation.y = 0.5;
+  const hat = k.cyl(10, 12, 9, -8, h - 18, -6, M.fabric('#ffd23f'), 18); hat.rotation.z = 0.3;
+  return k.g;
+}
+export function easel(p, c) {
+  const k = new Kit(); const { w, d, h } = p; const fr = M.wood(c.frame);
+  for (const s of [-1, 1]) { const l = k.box(3, h, 3, s * (w / 2 - 8), 0, 6, fr, 0.6); l.rotation.z = s * 0.12; l.rotation.x = 0.12; }
+  const back = k.box(3, h * 0.92, 3, 0, 0, -d / 2 + 10, fr, 0.6); back.rotation.x = -0.3;
+  k.box(w - 6, 3, 8, 0, h * 0.42, 10, fr, 0.6);
+  const cv = k.box(w - 10, h * 0.42, 2, 0, h * 0.44, 9, M.paint('#fffdf8'), 0.4); cv.rotation.x = 0.12;
+  const art = new THREE.Mesh(new THREE.PlaneGeometry(w - 18, h * 0.36), new THREE.MeshBasicMaterial({ map: artTex(17, ['#fff6e5', '#8fd3ff', '#ffd23f', '#5cbf6b']) }));
+  art.position.set(0, h * 0.44 + h * 0.21, 10.2); art.rotation.x = 0.12; k.add(art);
+  return k.g;
+}
+export function guitar(p, c) {
+  const k = new Kit(); const { h } = p; const B = M.lacquer(c.body);
+  k.box(22, 6, 14, 0, 0, 0, M.dark(), 2);
+  const g = new THREE.Group(); g.rotation.x = -0.25; g.position.set(0, 6, 2); k.add(g);
+  const b1 = k.sphere(15, 0, 18, 0, B, 20); b1.scale.z = 0.35; g.add(b1);
+  const b2 = k.sphere(11, 0, 38, 0, B, 20); b2.scale.z = 0.35; g.add(b2);
+  const hole = k.cyl(4.5, 4.5, 0.5, 0, 32, 5.2, M.dark(), 16); hole.rotation.x = Math.PI / 2; hole.position.set(0, 32, 5.2); g.add(hole);
+  const neck = k.box(4, h - 52, 2.5, 0, 46, 2, M.wood('#8a5a3c'), 0.6); g.add(neck);
+  const head = k.box(6, 10, 2.5, 0, h - 10, 2, M.dark(), 0.8); g.add(head);
+  return k.g;
+}
+export function deskLamp(p, c) {
+  const k = new Kit(); const { h } = p; const m = M.metal(c.body);
+  k.cyl(8, 9, 3, 0, 0, 0, m, 20);
+  const a1 = k.cyl(1, 1, 26, 0, 3, 0, m, 8); a1.rotation.z = 0.35; a1.position.set(-4, 15, 0);
+  const a2 = k.cyl(1, 1, 22, 0, 0, 0, m, 8); a2.rotation.z = -1.1; a2.position.set(2, h - 12, 0);
+  k.sphere(2.2, -8.5, 27, 0, m, 10);
+  const head = k.cyl(3, 8, 10, 11, h - 14, 0, m, 18, true); head.rotation.z = -0.5; head.material.side = THREE.DoubleSide;
+  k.sphere(2.5, 12, h - 16, 0, M.bulb(), 10);
+  return k.g;
+}
+export function hangingChair(p, c) {
+  const k = new Kit(); const { w, d, h } = p; const fr = M.metal(c.frame || '#3b3f46'); const F = M.fabric(c.fabric);
+  k.cyl(w / 2 - 6, w / 2 - 4, 4, 0, 0, 0, fr, 28);
+  const curve = new THREE.CubicBezierCurve3(new THREE.Vector3(0, 4, -d / 2 + 14), new THREE.Vector3(0, h * 0.9, -d / 2 + 4), new THREE.Vector3(0, h + 8, d * 0.05), new THREE.Vector3(0, h - 8, 8));
+  const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 30, 2.4, 8), fr); tube.castShadow = true; k.add(tube);
+  k.cyl(0.6, 0.6, 30, 0, h - 38, 8, M.dark(), 6);
+  const egg = new THREE.Mesh(new THREE.SphereGeometry(40, 24, 16, Math.PI * 0.15, Math.PI * 1.7, 0, Math.PI), M.wood(c.shell || '#d9a86c'));
+  egg.material.side = THREE.DoubleSide; egg.scale.set(1, 1.25, 1); egg.rotation.y = Math.PI / 2 + Math.PI; egg.position.set(0, 66, 8); egg.castShadow = true; k.add(egg);
+  const cush = k.sphere(32, 0, 40, 10, F, 20); cush.scale.set(1, 0.28, 0.9);
+  const back = k.sphere(26, 0, 70, -8, F, 18); back.scale.set(1, 1, 0.4);
+  return k.g;
+}
+export function basket(p, c) {
+  const k = new Kit(); const { w, h } = p; const B = M.fabric(c.body);
+  k.cyl(w / 2, w / 2 - 3, h, 0, 0, 0, B, 24, true).material.side = THREE.DoubleSide;
+  k.cyl(w / 2 - 3, w / 2 - 3, 1, 0, 0, 0, B, 24);
+  const cl = k.sphere(w / 2 - 4, 0, h - 4, 0, M.fabric('#f7f4ee'), 14); cl.scale.y = 0.5;
+  return k.g;
+}
+export function trashCan(p, c) {
+  const k = new Kit(); const { w, h } = p; const B = M.plastic(c.body);
+  k.cyl(w / 2, w / 2 - 2, h - 3, 0, 0, 0, B, 24);
+  k.cyl(w / 2 + 0.5, w / 2 + 0.5, 3, 0, h - 3, 0, M.plastic(shadeColor(c.body, 0.8)), 24);
+  k.box(8, 1.5, 3, 0, h, 0, M.dark(), 0.6);
+  return k.g;
+}
+export function wallTV(p, c) {
+  const k = new Kit(); const { w, d, h } = p;
+  k.box(w, h, d, 0, 0, 0, M.screen(), 0.8);
+  k.box(w - 3, h - 3, 0.3, 0, 1.5, d / 2, M.lacquer('#4a6fa5'), 0);
+  return k.g;
+}
+export function gameConsole(p, c) { // gaming console + controller, sits on furniture
+  const k = new Kit(); const { w, d, h } = p;
+  k.box(w, h, d, 0, 0, 0, M.plastic(c.body), 1.5);
+  k.box(w * 0.6, 0.6, 1, 0, h * 0.5, d / 2, M.plastic('#8fd3ff'), 0.2);
+  const pad = k.box(14, 3, 8, w / 2 + 10, 0, 4, M.plastic('#3b3f46'), 1.4); pad.rotation.y = -0.4;
   return k.g;
 }

@@ -27,5 +27,17 @@ export const ICONS = {
   ruler: s('<path d="M3 17L17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>'),
   sofa: s('<path d="M4 11V8a2 2 0 012-2h12a2 2 0 012 2v3"/><path d="M2 13a2 2 0 014 0v2h12v-2a2 2 0 014 0v5H2z"/><path d="M5 18v2M19 18v2"/>'),
   sparkle: s('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>'),
+  check: s('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 'stroke-width="3"'),
+  star: `<svg class="ic star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z" fill="#ffd23f" stroke="#2b2d42" stroke-width="1.8" stroke-linejoin="round"/></svg>`,
+  arrow: s('<path d="M5 12h14M13 6l6 6-6 6"/>'),
+  tilt: s('<path d="M7 17L17 7"/><rect x="4" y="4" width="16" height="16" rx="3" transform="rotate(45 12 12)" stroke-dasharray="3 3"/>'),
+  palette: s('<path d="M12 3a9 9 0 100 18c1.5 0 2-1 2-2s-1-1.5-1-2.5S14 15 15 15h2a4 4 0 004-4c0-4.4-4-8-9-8z"/><circle cx="7.5" cy="11" r="1.3" fill="currentColor"/><circle cx="10" cy="7" r="1.3" fill="currentColor"/><circle cx="15" cy="7.5" r="1.3" fill="currentColor"/>'),
+  room: s('<path d="M3 21V9l5-5h13v17z"/><path d="M8 4v5H3"/>'),
+  dice: s('<rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.3" fill="currentColor"/><circle cx="15" cy="15" r="1.3" fill="currentColor"/><circle cx="15" cy="9" r="1.3" fill="currentColor"/><circle cx="9" cy="15" r="1.3" fill="currentColor"/>'),
+  back: s('<path d="M15 5l-7 7 7 7"/>', 'stroke-width="2.6"'),
+  lock: s('<rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 018 0v3"/>'),
+  brush: s('<path d="M14 4l6 6-8.5 8.5a3 3 0 01-4.2 0l-1.8-1.8a3 3 0 010-4.2z"/><path d="M4 20c1.5-.5 2.5-1.5 2.5-3"/>'),
+  home: s('<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/>'),
+  logo: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6l24 13v26L32 58 8 45V19z" fill="#ffd23f" stroke="#2b2d42" stroke-width="3.5" stroke-linejoin="round"/><path d="M8 19l24 13 24-13M32 32v26" fill="none" stroke="#2b2d42" stroke-width="3.5" stroke-linejoin="round"/><path d="M32 32L56 19v26L32 58z" fill="#ff9f43" stroke="#2b2d42" stroke-width="3.5" stroke-linejoin="round"/><path d="M15 35l9 5v-8l-9-5z" fill="#8fd3ff" stroke="#2b2d42" stroke-width="2.5" stroke-linejoin="round"/></svg>`,
 };
 export const LOGO = `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3l12 6.5v13L16 29 4 22.5v-13z" fill="#2f6b5a"/><path d="M4 9.5L16 16l12-6.5M16 16v13" stroke="#f5efe4" stroke-width="1.6" fill="none" stroke-linejoin="round"/><path d="M8.5 18.3l4.5 2.4v-4.2l-4.5-2.4z" fill="#e7b36a"/></svg>`;

@@ -35,6 +35,7 @@ export const CATEGORIES = [
   { id: 'kids', name: 'Kinderzimmer', icon: 'kids' },
   { id: 'light', name: 'Leuchten', icon: 'lamp' },
   { id: 'deco', name: 'Teppiche & Deko', icon: 'plant' },
+  { id: 'pets', name: 'Haustiere', icon: 'pet' },
   { id: 'opening', name: 'Türen & Fenster', icon: 'door' },
 ];
 
@@ -238,30 +239,105 @@ const items = [
   { id: 'window80', name: 'Fenster klein', type: '80 × 100 cm', cat: 'opening', ikea: false, mount: 'opening', elev: 110, w: 80, d: B.WALL_T, h: 100, build: B.windowObj, p: {}, variants: [{ n: 'Weiß', c: {} }, { n: 'Anthrazit', c: { frame: '#3c3f42' } }] },
   { id: 'balcony', name: 'Balkontür', type: 'bodentief 100 × 220 cm', cat: 'opening', ikea: false, mount: 'opening', elev: 0, w: 100, d: B.WALL_T, h: 220, build: B.windowObj, p: { sill: false }, variants: [{ n: 'Weiß', c: {} }, { n: 'Anthrazit', c: { frame: '#3c3f42' } }] },
   { id: 'terrace', name: 'Terrassentür', type: 'zweiflügelig 180 × 220 cm', cat: 'opening', ikea: false, mount: 'opening', elev: 0, w: 180, d: B.WALL_T, h: 220, build: B.windowObj, p: { sill: false, panes: 2 }, variants: [{ n: 'Weiß', c: {} }, { n: 'Anthrazit', c: { frame: '#3c3f42' } }] },
+
+  /* ---------------- NEU: Cartoon-Extras ---------------- */
+  { id: 'beanbag', name: 'Sitzsack', type: 'gemütlich', cat: 'sofa', ikea: false, w: 75, d: 75, h: 70, build: B.beanbag, p: {}, variants: [{ n: 'Lila', c: { fabric: '#a37be0' } }] },
+  { id: 'rocking', name: 'Schaukelstuhl', type: 'Holz', cat: 'sofa', ikea: false, w: 60, d: 85, h: 100, build: B.rockingChair, p: {}, variants: [{ n: 'Holz', c: { frame: '#d9a86c', fabric: '#f3e2c0' } }] },
+  { id: 'hanging', name: 'Hängesessel', type: 'mit Gestell', cat: 'sofa', ikea: false, w: 100, d: 100, h: 195, build: B.hangingChair, p: {}, variants: [{ n: 'Natur', c: { fabric: '#f3e2c0', shell: '#d9a86c' } }] },
+  { id: 'bench', name: 'Sitzbank', type: 'Holz', cat: 'chair', ikea: false, w: 120, d: 36, h: 45, build: B.table, p: { topT: 4, legS: 5, inset: 3, legs: 'trestle' }, variants: [{ n: 'Holz', c: { top: '#d9a86c' } }] },
+  { id: 'gaming', name: 'Gaming-Stuhl', type: 'mit Kopfstütze', cat: 'office', ikea: false, w: 66, d: 66, h: 130, build: B.chair, p: { style: 'office', seatH: 50, headrest: true, arms: true }, variants: [{ n: 'Rot', c: { fabric: '#ef5350' } }] },
+  { id: 'simpledesk', name: 'Schreibtisch', type: 'mit Metallbeinen', cat: 'office', ikea: false, w: 120, d: 60, h: 75, wall: true, build: B.table, p: { legs: 'hairpin', topT: 3, legFinish: 'metal' }, variants: [{ n: 'Holz', c: { top: '#d9a86c', leg: '#3b3f46' } }] },
+  { id: 'desklamp', name: 'Schreibtischlampe', type: 'Gelenkarm', cat: 'light', ikea: false, w: 25, d: 20, h: 45, onTop: true, build: B.deskLamp, p: {}, variants: [{ n: 'Gelb', c: { body: '#ffd23f' } }] },
+  { id: 'roundcoffee', name: 'Couchtisch rund', type: 'klein', cat: 'table', ikea: false, w: 80, d: 80, h: 40, build: B.table, p: { shape: 'round', topT: 4, legS: 4, inset: 12, legRound: true }, variants: [{ n: 'Holz', c: { top: '#d9a86c' } }] },
+  { id: 'piano', name: 'Klavier', type: 'Wandklavier', cat: 'deco', ikea: false, w: 150, d: 60, h: 125, wall: true, build: B.piano, p: {}, variants: [{ n: 'Schwarz', c: { body: '#3b3f46' } }] },
+  { id: 'guitar', name: 'Gitarre', type: 'auf Ständer', cat: 'deco', ikea: false, w: 40, d: 30, h: 100, build: B.guitar, p: {}, variants: [{ n: 'Orange', c: { body: '#ff9f43' } }] },
+  { id: 'easel', name: 'Staffelei', type: 'mit Bild', cat: 'deco', ikea: false, w: 60, d: 60, h: 160, build: B.easel, p: {}, variants: [{ n: 'Holz', c: { frame: '#d9a86c' } }] },
+  { id: 'fireplace', name: 'Kamin', type: 'mit Feuer', cat: 'deco', ikea: false, w: 120, d: 40, h: 110, wall: true, build: B.fireplace, p: {}, variants: [{ n: 'Weiß', c: { body: '#f7f4ee' } }] },
+  { id: 'aquarium', name: 'Aquarium', type: 'mit Fischen', cat: 'deco', ikea: false, w: 100, d: 40, h: 130, wall: true, build: B.aquarium, p: {}, variants: [{ n: 'Schwarz', c: { body: '#3b3f46' } }] },
+  { id: 'clock', name: 'Wanduhr', type: 'rund', cat: 'deco', ikea: false, mount: 'wall', elev: 165, w: 36, d: 5, h: 36, build: B.wallClock, p: {}, variants: [{ n: 'Rot', c: { frame: '#ef5350' } }] },
+  { id: 'coatrack', name: 'Garderobenständer', type: 'mit Mantel', cat: 'storage', ikea: false, w: 50, d: 50, h: 180, build: B.coatRack, p: {}, variants: [{ n: 'Holz', c: { frame: '#d9a86c' } }] },
+  { id: 'basket', name: 'Wäschekorb', type: 'Stoff', cat: 'deco', ikea: false, w: 42, d: 42, h: 50, build: B.basket, p: {}, variants: [{ n: 'Grau', c: { body: '#9aa3ad' } }] },
+  { id: 'trash', name: 'Mülleimer', type: 'klein', cat: 'kitchen', ikea: false, w: 30, d: 30, h: 45, build: B.trashCan, p: {}, variants: [{ n: 'Grau', c: { body: '#9aa3ad' } }] },
+  { id: 'cattree', name: 'Kratzbaum', type: 'für Katzen', cat: 'pets', ikea: false, w: 60, d: 50, h: 150, build: B.catTree, p: {}, variants: [{ n: 'Grau', c: { fabric: '#9aa3ad' } }] },
+  { id: 'dogbed', name: 'Hundekorb', type: 'kuschelig', cat: 'pets', ikea: false, w: 80, d: 65, h: 25, build: B.dogBed, p: {}, variants: [{ n: 'Braun', c: { fabric: '#8a5a3c' } }] },
+  { id: 'toybox', name: 'Spielzeugkiste', type: 'mit Spielzeug', cat: 'kids', ikea: false, w: 80, d: 45, h: 50, build: B.toyBox, p: {}, variants: [{ n: 'Blau', c: { body: '#4d8fe8' } }] },
+  { id: 'bunkbed', name: 'Etagenbett', type: 'mit Leiter', cat: 'kids', ikea: false, w: 100, d: 209, h: 165, wall: true, build: B.bunkBed, p: {}, variants: [{ n: 'Holz', c: { frame: '#d9a86c', linen: '#8fd3ff' } }] },
+  { id: 'walltv', name: 'Fernseher', type: 'an der Wand', cat: 'tv', ikea: false, mount: 'wall', elev: 110, w: 123, d: 6, h: 71, build: B.wallTV, p: {}, variants: [{ n: 'Schwarz', c: {} }] },
+  { id: 'console', name: 'Spielkonsole', type: 'mit Controller', cat: 'tv', ikea: false, w: 30, d: 20, h: 8, onTop: true, build: B.gameConsole, p: {}, variants: [{ n: 'Weiß', c: { body: '#f7f4ee' } }] },
 ];
 
-// normalise
+// friendly names (no product names, no sizes)
+const LABELS = {
+  klippan: 'Sofa klein', ektorp3: 'Sofa klassisch', kivik3: 'Sofa groß', friheten: 'Ecksofa', vimle: 'Sofa mit Liege', soderhamn: 'Sofa flach', landskrona: 'Sofa modern',
+  ektorpsessel: 'Sessel', strandmon: 'Ohrensessel', poang: 'Schwingsessel', kivikhocker: 'Fußhocker', pouf: 'Pouf',
+  lackcouch: 'Couchtisch', lackside: 'Beistelltisch', listerby: 'Couchtisch lang', gladom: 'Tabletttisch', ekedalen: 'Esstisch', melltorp: 'Esstisch klein', lisabo: 'Esstisch Holz', docksta: 'Esstisch rund', ingatorp: 'Esstisch groß', norden: 'Klapptisch',
+  ingolf: 'Stuhl Sprossen', stefan: 'Stuhl Holz', adde: 'Stuhl einfach', lisabostuhl: 'Stuhl modern', odger: 'Stuhl gepolstert', frosta: 'Hocker', barhocker: 'Barhocker',
+  malm160: 'Doppelbett', malm140: 'Bett breit', malm90: 'Einzelbett', hemnesbed: 'Landhausbett', slattum: 'Polsterbett', brimnesbed: 'Bett mit Schubladen', tarva: 'Holzbett',
+  pax100: 'Kleiderschrank', pax150: 'Kleiderschrank groß', pax200: 'Kleiderschrank XL', brimnesward: 'Kleiderschrank 3 Türen', kleppstad: 'Kleiderschrank schmal',
+  malm3: 'Kommode', malm6: 'Kommode breit', hemnes8: 'Kommode Landhaus', hemnes3: 'Kommode hoch', malmnight: 'Nachttisch', hemnesnight: 'Nachttisch mit Fach', rast: 'Kommode klein', kullen: 'Kommode mini',
+  hemnesschuh: 'Schuhschrank', hemnesvitrine: 'Vitrine', idanas: 'Sideboard',
+  billy80: 'Bücherregal', billy40: 'Bücherregal schmal', billy106: 'Bücherregal niedrig', billyoxberg: 'Regal mit Türen', kallax22: 'Würfelregal klein', kallax24: 'Würfelregal hoch', kallax42: 'Würfelregal liegend', kallax44: 'Würfelregal groß', ivar: 'Holzregal', lackwall: 'Wandregal', lackwall30: 'Wandbrett',
+  besta: 'TV-Board', lacktv: 'TV-Bank offen', brimnestv: 'TV-Schrank', hemnestv: 'TV-Bank Landhaus', tv55: 'Fernseher', tv65: 'Fernseher groß',
+  micke: 'Schreibtisch kompakt', alexdesk: 'Schreibtisch mit Schubladen', bekant: 'Schreibtisch groß', linnmon: 'Tisch einfach', alex: 'Schubladenturm', helmer: 'Rollcontainer', markus: 'Bürostuhl', flintan: 'Drehstuhl',
+  metoddrawer60: 'Küche: Schubladen', metoddoor80: 'Küche: Unterschrank', metoddoor40: 'Küche: Unterschrank schmal', metodsink: 'Spüle', metodoven: 'Herd mit Ofen', metoddish: 'Spülmaschine', metodtall: 'Einbau-Kühlschrank', metodwall60: 'Hängeschrank', metodwall80: 'Hängeschrank breit', hood: 'Dunstabzug', fridge: 'Kühlschrank',
+  godmorgon: 'Waschtisch', nissedal: 'Spiegel groß', spiegelrund: 'Spiegel rund', toilet: 'Toilette', shower: 'Dusche', bathtub: 'Badewanne', washer: 'Waschmaschine',
+  kura: 'Hochbett', sundvik: 'Babybett', trofast: 'Kisten-Regal', flisat: 'Kindertisch', mammut: 'Kinderstuhl',
+  hektar: 'Stehlampe Industrie', arstid: 'Stehlampe', arstidtable: 'Nachttischlampe', tablelamp: 'Tischlampe', arclamp: 'Bogenlampe', pendant: 'Hängelampe', regolit: 'Papierlampe', pendantdrum: 'Hängelampe Stoff',
+  stoense: 'Teppich', lohals: 'Teppich Jute', vindum: 'Flauschteppich', tiphede: 'Teppich gestreift', rugborder: 'Teppich mit Rand', rugdiamond: 'Teppich Rauten', ruground: 'Teppich rund',
+  monstera: 'Monstera', ficus: 'Zimmerbaum', bush: 'Pflanze', snake: 'Bogenhanf', cactus: 'Kaktus', herbs: 'Kräutertopf', ribba: 'Bild', ribbabig: 'Bild groß', radiator: 'Heizung',
+  door86: 'Tür', door76: 'Tür schmal', passage: 'Durchgang', window120: 'Fenster', window200: 'Fenster breit', window80: 'Fenster klein', balcony: 'Balkontür', terrace: 'Terrassentür',
+};
+// quest tags
+const TAGS = {
+  bed: ['malm160', 'malm140', 'malm90', 'hemnesbed', 'slattum', 'brimnesbed', 'tarva', 'kura', 'bunkbed'],
+  desk: ['micke', 'alexdesk', 'bekant', 'linnmon', 'simpledesk'],
+  sofa: ['klippan', 'ektorp3', 'kivik3', 'friheten', 'vimle', 'soderhamn', 'landskrona'],
+  armchair: ['ektorpsessel', 'strandmon', 'poang', 'rocking', 'hanging'],
+  beanbag: ['beanbag'],
+  chair: ['ingolf', 'stefan', 'adde', 'lisabostuhl', 'odger'],
+  officechair: ['markus', 'flintan', 'gaming'],
+  table: ['ekedalen', 'melltorp', 'lisabo', 'docksta', 'ingatorp', 'norden'],
+  coffeetable: ['lackcouch', 'lackside', 'listerby', 'gladom', 'roundcoffee'],
+  tv: ['tv55', 'tv65', 'walltv'],
+  shelf: ['billy80', 'billy40', 'billy106', 'billyoxberg', 'kallax22', 'kallax24', 'kallax42', 'kallax44', 'ivar', 'trofast'],
+  wardrobe: ['pax100', 'pax150', 'pax200', 'brimnesward', 'kleppstad'],
+  dresser: ['malm3', 'malm6', 'hemnes8', 'hemnes3', 'rast', 'kullen'],
+  nightstand: ['malmnight', 'hemnesnight'],
+  lamp: ['hektar', 'arstid', 'arstidtable', 'tablelamp', 'arclamp', 'pendant', 'regolit', 'pendantdrum', 'desklamp'],
+  floorlamp: ['hektar', 'arstid', 'arclamp'],
+  rug: ['stoense', 'lohals', 'vindum', 'tiphede', 'rugborder', 'rugdiamond', 'ruground'],
+  plant: ['monstera', 'ficus', 'bush', 'snake', 'cactus', 'herbs'],
+  picture: ['ribba', 'ribbabig'],
+  fridge: ['fridge', 'metodtall'], stove: ['metodoven'], sink: ['metodsink'],
+  toilet: ['toilet'], bathtub: ['bathtub'], shower: ['shower'], washbasin: ['godmorgon'], mirror: ['nissedal', 'spiegelrund'], washer: ['washer'],
+  piano: ['piano'], cattree: ['cattree'], dogbed: ['dogbed'], toybox: ['toybox'], fireplace: ['fireplace'], aquarium: ['aquarium'], clock: ['clock'], console: ['console'], guitar: ['guitar'], easel: ['easel'],
+};
+const NO_COLOR = new Set(['tv55', 'tv65', 'walltv', 'toilet', 'shower', 'bathtub', 'hood', 'radiator', 'passage']);
+const COLOR_KEYS = ['fabric', 'front', 'shade', 'body', 'frame', 'top', 'a', 'pot', 'leaf'];
+
 export const DEFS = {};
 for (const it of items) {
   it.ikea = it.ikea !== false;
   it.mount = it.mount || 'floor';
-  it.isTable = it.build === B.table;
-  it.tuck = it.cat === 'chair' || ['markus', 'flintan', 'mammut', 'pouf'].includes(it.id);
+  it.isTable = it.build === B.table && it.cat !== 'chair';
+  it.tuck = it.cat === 'chair' || ['markus', 'flintan', 'mammut', 'pouf', 'gaming'].includes(it.id);
+  it.label = LABELS[it.id] || it.name;
+  it.tags = Object.keys(TAGS).filter(t => TAGS[t].includes(it.id));
+  const c0 = it.variants[0].c || {};
+  it.colorKey = NO_COLOR.has(it.id) ? null : (COLOR_KEYS.find(k => typeof c0[k] === 'string' && c0[k].startsWith('#')) || (it.mount === 'opening' ? (it.build === B.door ? 'leaf' : 'frame') : null));
+  it.baseColor = it.colorKey ? (c0[it.colorKey] || '#f7f4ee') : null;
   DEFS[it.id] = it;
 }
 export const ITEMS = items;
-export const IKEA_COUNT = items.filter(i => i.ikea).length;
 
-export function buildItem(def, variantIndex = 0) {
+export function buildItem(def, variantIndex = 0, color) {
   const v = def.variants[variantIndex] || def.variants[0];
   const c = { ...(v.c || {}) };
   const p = { ...def.p, ...(v.p || {}), w: def.w, d: def.d, h: def.h };
   if (v.finish) p.finish = v.finish;
   if (def.leatherVariants && def.leatherVariants.includes(variantIndex)) p.leather = true;
   if (c.finish) { p.finish = c.finish; }
+  if (color && def.colorKey) { c[def.colorKey] = color; if (def.colorKey === 'a' && c.b) c.b = c.b; if (def.colorKey === 'fabric' && def.id === 'landskrona') p.leather = false; }
+  if (def.colorKey === 'front' && def.cat === 'kitchen') c.handleType = c.handleType || 'bar';
   return def.build(p, c);
-}
-
-export function ikeaUrl(def) {
-  return 'https://www.ikea.com/de/de/search/?q=' + encodeURIComponent(def.name.split(' / ')[0] + ' ' + def.type.replace(/[0-9×.,"]+.*$/, '').trim());
 }

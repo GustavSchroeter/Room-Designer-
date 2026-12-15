@@ -1,16 +1,12 @@
 # Room Designer
 
-Räume in 3D einrichten – direkt im Browser, am Rechner und auf dem Handy.
+Ein verspieltes 3D-Einrichtungsspiel im Cartoon-Stil – im Browser, am Rechner und auf dem Handy.
 
-- **Raum anlegen:** Breite, Tiefe und Höhe in cm eingeben, Boden und Wandfarbe wählen
-- **8 Beispielräume:** Wohnzimmer, Schlafzimmer, Arbeitszimmer, Küche & Essen, Kinderzimmer, Bad, Ein-Zimmer-Apartment, leerer Raum
-- **132 Möbel und Elemente** in 14 Kategorien, davon über 100 nach IKEA-Vorbild (BILLY, KALLAX, PAX, MALM, HEMNES, KIVIK, POÄNG, METOD …), fast alle mit mehreren Farben bzw. Ausführungen
-- **Verschieben, drehen, duplizieren:** Möbel rasten an Wänden ein, Türen und Fenster laufen an der Wand entlang und schneiden echte Öffnungen
-- **Kollisionsprüfung:** Überschneidungen und blockierte Türschwenkbereiche werden rot markiert
-- **3D-Ansicht und 2D-Grundriss** mit Maßen und Wandabständen
-- **Einkaufsliste** mit Links zur IKEA-Suche
-- **Speichern & Teilen:** automatisches Speichern im Browser, Teilen-Link, Export/Import als Datei, Bild speichern
-- Rückgängig/Wiederholen, Tastaturkürzel, Touch-Bedienung
+- **Frei einrichten:** Raum in Rechteck-, L-, T-, U- oder Z-Form bauen, Größe per +/− ändern, Boden, Wände und Möbelfarben selbst wählen, 8 Beispielräume
+- **Quests:** 10 Level mit Figuren (Mila, Ben, Oma Gerda, Kim, Leo, Lotte, Max, Paula, Sam, Gina), die sich bestimmte Möbel und Farben wünschen. Die Herausforderung steckt in kleinen und verwinkelten Räumen. Ist alles da und nichts stößt aneinander, freut sich die Figur.
+- **155 Möbel und Deko** in 15 Kategorien, jedes in 15 Farben – vom Bett über die Küche bis zu Klavier, Kamin, Kratzbaum, Aquarium und Sitzsack
+- Cartoon-Grafik mit Umrisslinien und einem zufälligen Farbverlauf als Hintergrund
+- Ziehen, Drehen, Kopieren, Rückgängig, 3D-Ansicht und 2D-Draufsicht, automatisches Speichern, Teilen-Link
 
 ## Starten
 
@@ -28,7 +24,9 @@ Die Seite ist komplett statisch (kein Build, keine Abhängigkeiten außer der mi
 | `js/main.js` | Szene, Wände, Interaktion, Speichern, UI |
 | `js/builders.js` | parametrische 3D-Bausteine (Sofa, Bett, Schrank, Regal, Tisch, Leuchte …) |
 | `js/catalog.js` | Möbelkatalog mit Maßen und Ausführungen |
-| `js/presets.js` | Beispielräume, Böden, Wandfarben |
+| `js/rooms.js` | Raumformen, Beispielräume, Quest-Level und Figuren |
+| `js/characters.js` | Figuren (Avatar + 3D) |
+| `js/toon.js` | Cartoon-Rendering (Toon-Schattierung, Umrisslinien, Farbpalette) |
 
 ### Ein Möbel ergänzen
 
