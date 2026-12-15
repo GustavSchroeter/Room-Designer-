@@ -6,6 +6,7 @@ import { WALL_T } from './builders.js';
 import { Outliner, toonGrad, PALETTE, PAL, nearestPalette } from './toon.js';
 import { CELL, SHAPES, PRESETS, QUESTS, CHAPTERS, CHARACTERS, FLOOR_PATTERNS, FLOOR_COLORS, WALL_COLORS, rect } from './rooms.js';
 import { avatar, figure } from './characters.js';
+import { generate } from './generator.js';
 import { ICONS } from './icons.js';
 
 /* ================================================================== */
@@ -371,7 +372,16 @@ function setSelVisual() {
   if (S.sel && !objs.has(S.sel)) S.sel = null;
 }
 const selItem = () => S.items.find(i => i.id === S.sel);
-const locked = it => S.mode === 'quest' && DEFS[it.t].mount === 'opening';
+const isPuzzle = () => S.mode === 'quest' || S.mode === 'endless';
+const locked = it => isPuzzle() && DEFS[it.t].mount === 'opening';
+let EP = null; // current endless puzzle
+const curQ = () => S.mode === 'endless' ? EP : QUESTS[S.qi];
+const charOf = q => typeof q.who === 'string' ? CHARACTERS[q.who] : q.who;
+function finalize(raw) {
+  const inv = [];
+  for (const [t, , , , col] of raw.sol) { const k = t + '|' + (col || ''); const e = inv.find(x => x.k === k); if (e) e.n++; else inv.push({ k, t, col: col || null, n: 1 }); }
+  return { ...raw, inv, room: { grid: raw.grid, floor: raw.floor, wall: raw.wall } };
+}
 
 /* ================================================================== */
 /* Pointer interaction                                                 */
@@ -404,7 +414,7 @@ function onMove(e) {
   setRay(e); const p = raycaster.ray.intersectPlane(drag.plane, tmpV); if (!p) return;
   const it = S.items.find(i => i.id === drag.id); if (!it) return;
   it.x = p.x + drag.ox; it.z = p.z + drag.oz; drag.moved = true; document.body.classList.add('dragging');
-  moveItem(it, 160); refreshWarn(); if (S.mode === 'quest') renderQuest();
+  moveItem(it, 160); refreshWarn(); if (isPuzzle()) renderQuest();
 }
 function endDrag() { controls.enabled = true; document.body.classList.remove('dragging'); if (drag && drag.moved) { drag = null; commit(); } drag = null; }
 function onUp(e) {
@@ -458,7 +468,7 @@ function setColor(col) { const it = selItem(); if (!it) return; it.col = col; sy
 /* ================================================================== */
 let hist = [], hi = -1;
 const snapshot = () => JSON.stringify({ room: S.room, items: S.items.map(({ id, t, x, z, rot, col, elev }) => ({ id, t, x, z, rot, col, elev })) });
-function storeKey() { return S.mode === 'quest' ? 'rd2.q.' + QUESTS[S.qi].id : 'rd2.free'; }
+function storeKey() { return S.mode === 'quest' ? 'rd2.q.' + QUESTS[S.qi].id : S.mode === 'endless' ? 'rd2.e.cur' : 'rd2.free'; }
 function commit() {
   const s = snapshot();
   if (hist[hi] !== s) { hist.splice(hi + 1); hist.push(s); if (hist.length > 100) hist.shift(); hi = hist.length - 1; if (S.mode !== 'home') lsSet(storeKey(), s); updateUndo(); }
@@ -544,12 +554,12 @@ function freshQuest(q) {
   uid = 1; S.room = { grid: q.room.grid, h: 250, floor: { ...q.room.floor }, wall: q.room.wall, shape: 'custom' }; S.sel = null;
   S.items = itemsFromSpec(q.open.map(([t, x, z]) => ({ t, rx: x, rz: z }))); restore(snapshot());
 }
-function resetQuest() { const q = QUESTS[S.qi]; try { localStorage.removeItem('rd2.q.' + q.id); } catch { } tips = 0; store.set('rd2.tips.' + q.id, 0); clearFigure(); freshQuest(q); resetHistory(); wonShown = false; renderQuest(); renderCatalog(); toast('Level neu gestartet'); }
+function resetQuest() { const q = curQ(); try { localStorage.removeItem(storeKey()); } catch { } tips = 0; saveTips(); clearFigure(); freshQuest(q); resetHistory(); wonShown = false; renderQuest(); renderCatalog(); toast('Level neu gestartet'); }
 
 /* ---------------- quest logic ---------------- */
 let tips = 0;
 function invStatus() {
-  const q = QUESTS[S.qi]; const used = new Set();
+  const q = curQ(); const used = new Set();
   const order = q.inv.map((e, i) => i).sort((a, b) => (q.inv[b].col ? 1 : 0) - (q.inv[a].col ? 1 : 0));
   const res = [];
   for (const i of order) {
@@ -569,7 +579,7 @@ function evalQuest() {
 }
 let questOpen = true, wonShown = false;
 function updateQuest() {
-  if (S.mode !== 'quest') return;
+  if (!isPuzzle()) return;
   const r = evalQuest(); renderQuest(); if (!drag) renderCatalog();
   const all = r.every(x => x.done);
   if (all && !wonShown && !drag) { wonShown = true; celebrate(); }
@@ -577,8 +587,8 @@ function updateQuest() {
 }
 const starsFor = n => Math.max(1, 3 - n);
 function renderQuest() {
-  const el = $('#quest'); if (S.mode !== 'quest') { el.innerHTML = ''; el.className = 'panel quest hidden'; return; }
-  const q = QUESTS[S.qi], ch = CHARACTERS[q.who]; const r = evalQuest();
+  const el = $('#quest'); if (!isPuzzle()) { el.innerHTML = ''; el.className = 'panel quest hidden'; return; }
+  const q = curQ(), ch = charOf(q); const r = evalQuest(); const endless = S.mode === 'endless';
   const done = r.filter(x => x.done).length, all = done === r.length;
   const mood = all ? 'happy' : done >= r.length - 2 ? 'neutral' : 'sad';
   const st = starsFor(tips);
@@ -586,38 +596,45 @@ function renderQuest() {
   el.innerHTML = `
     <button class="q-head" data-q="toggle" aria-expanded="${questOpen}">
       <span class="q-ava">${avatar(ch, mood)}</span>
-      <span class="q-who"><b>${ch.name}</b><small>Level ${S.qi + 1} · ${q.title}</small></span>
+      <span class="q-who"><b>${ch.name}</b><small>${endless ? (q.daily ? 'Tagesrätsel · ' + q.title : `Raum ${q.n} · ${q.title}`) : `Level ${S.qi + 1} · ${q.title}`}</small></span>
       <span class="q-count ${all ? 'ok' : ''}">${done}/${r.length}</span>
     </button>
     <div class="q-body">
       <div class="bubble">${all ? q.happy : q.intro}</div>
       <ul class="checks">${r.map(x => `<li class="${x.done ? 'done' : ''} ${x.rule ? 'rule' : ''}"><i>${x.done ? ICONS.check : ''}</i><span>${x.text}${x.need > 1 ? ` <em>${x.have}/${x.need}</em>` : ''}${x.hint && !x.done ? `<small>${x.hint}</small>` : ''}</span>${x.color ? `<b class="dot" style="background:${PAL[x.color].c}" title="${PAL[x.color].n}"></b>` : ''}</li>`).join('')}</ul>
-      ${all ? `<div class="q-win"><div class="stars">${[0, 1, 2].map(i => `<span class="${i < st ? '' : 'off'}">${ICONS.star}</span>`).join('')}</div>${tips ? `<p class="hint">${tips} Tipp${tips > 1 ? 's' : ''} benutzt – schaffst du es auch ohne?</p>` : ''}${S.qi < QUESTS.length - 1 ? `<button class="btn primary big wide" data-q="next"><span>Nächstes Level</span>${ICONS.arrow}</button>` : `<p class="hint">Du hast alle Level geschafft!</p>`}<button class="btn wide" data-q="levels">Levelübersicht</button></div>`
-      : `<div class="btn-row"><button class="btn small" data-q="tip">${ICONS.bulb}<span>Tipp</span></button><button class="btn small" data-q="reset">${ICONS.undo}<span>Neu starten</span></button></div>`}
+      ${all ? `<div class="q-win"><div class="stars">${[0, 1, 2].map(i => `<span class="${i < st ? '' : 'off'}">${ICONS.star}</span>`).join('')}</div>${tips ? `<p class="hint">${tips} Tipp${tips > 1 ? 's' : ''} benutzt – schaffst du es auch ohne?</p>` : ''}${endless ? (q.daily ? '' : `<p class="hint">Serie: ${E.run ? E.run.streak : 0} ${(E.run && E.run.streak === 1) ? 'Raum' : 'Räume'} am Stück</p><button class="btn primary big wide" data-q="next"><span>Nächster Raum</span>${ICONS.arrow}</button>`) : S.qi < QUESTS.length - 1 ? `<button class="btn primary big wide" data-q="next"><span>Nächstes Level</span>${ICONS.arrow}</button>` : `<p class="hint">Du hast alle Level geschafft!</p>`}<button class="btn wide" data-q="levels">Übersicht</button></div>`
+      : `<div class="btn-row"><button class="btn small" data-q="tip">${ICONS.bulb}<span>Tipp</span></button><button class="btn small" data-q="reset">${ICONS.undo}<span>Neu starten</span></button>${endless && !q.daily ? `<button class="btn small" data-q="skip">${ICONS.arrow}<span>Anderer Raum</span></button>` : ''}</div>`}
     </div>`;
 }
 function celebrate() {
-  const q = QUESTS[S.qi]; const st = starsFor(tips); progress[q.id] = Math.max(+progress[q.id] || 0, st); store.set('rd2.progress', progress);
+  const q = curQ(); const st = starsFor(tips);
+  if (S.mode === 'quest') { progress[q.id] = Math.max(+progress[q.id] || 0, st); store.set('rd2.progress', progress); }
+  else if (!E.cur || !E.cur.won) {
+    E.solved++; E.stars += st;
+    if (q.daily) E.daily[q.dayKey] = Math.max(E.daily[q.dayKey] || 0, st);
+    else if (E.run) { E.run.streak++; E.run.stars += st; E.best = Math.max(E.best, E.run.streak); }
+    if (E.cur) E.cur.won = true; saveE();
+  }
   questOpen = true; renderQuest(); spawnFigure(true); confetti();
-  toast(`${CHARACTERS[q.who].name} ist glücklich!`);
+  toast(`${charOf(q).name} ist glücklich!`);
 }
 function solWorld(e) { return { t: e[0], x: R.x0 + e[1], z: R.z0 + e[2], rot: ((e[3] % 360) + 360) % 360, col: e[4] || null }; }
 function matchSolution() {
-  const q = QUESTS[S.qi]; const used = new Set(); const ok = [];
+  const q = curQ(); const used = new Set(); const ok = [];
   q.sol.forEach((e, i) => { const w = solWorld(e); const def = DEFS[w.t];
     const it = S.items.find(it => !used.has(it.id) && it.t === w.t && Math.hypot(it.x - w.x, it.z - w.z) < 12 && (def.mount !== 'floor' || def.w === def.d || Math.abs(((it.rot - w.rot) % 360 + 360) % 360) < 1) && (!w.col || it.col === w.col));
     if (it) { used.add(it.id); ok[i] = it.id; } });
   return { ok, used };
 }
 function giveTip() {
-  const q = QUESTS[S.qi]; const { ok, used } = matchSolution();
+  const q = curQ(); const { ok, used } = matchSolution();
   const i = q.sol.findIndex((e, k) => !ok[k]); if (i < 0) { toast('Alles steht schon richtig – schau nach roten Rahmen!'); return; }
   const w = solWorld(q.sol[i]); const def = DEFS[w.t];
   let it = S.items.find(o => o.t === w.t && !used.has(o.id));
   if (!it) { it = { id: 'i' + (uid++), t: w.t, x: w.x, z: w.z, rot: w.rot, col: w.col || defaultCol(def) }; if (def.mount !== 'floor') it.elev = def.elev; S.items.push(it); createObj(it); }
   it.x = w.x; it.z = w.z; it.rot = w.rot; if (w.col) it.col = w.col;
   syncObjects(); placeAll(); buildWalls(); updateCollisions(); setSelVisual();
-  tips++; store.set('rd2.tips.' + q.id, tips); select(it.id); commit();
+  tips++; saveTips(); select(it.id); commit();
   toast(`Tipp: ${def.label} steht jetzt richtig`);
 }
 // debug / test helper: place the whole reference solution
@@ -630,8 +647,59 @@ function applySolution(i) {
   const moved = S.items.filter(it => DEFS[it.t].mount === 'floor').map(it => { const e = q.sol.map(solWorld).find(w => w.t === it.t && Math.hypot(it.x - w.x, it.z - w.z) < 12); return e ? null : it.t + '@' + (it.x - R.x0) + ',' + (it.z - R.z0); }).filter(Boolean);
   return { level: i + 1, coll: [...collisions.entries()].map(([k, v]) => name(k) + '>' + v.map(name).join(',')), blocked: [...blocked.entries()].map(([k, v]) => name(k) + (v.wall ? '[wall]' : '') + '>' + v.by.map(name).join(',')), invalid: S.items.filter(i => i.invalid).map(i => i.t), moved, done: evalQuest().every(r => r.done) };
 }
+
+/* ---------------- endless mode ---------------- */
+let E = store.get('rd2.endless') || {}; E = { best: 0, solved: 0, stars: 0, daily: {}, run: null, cur: null, ...E };
+function saveE() { store.set('rd2.endless', E); }
+function saveTips() { if (S.mode === 'quest') store.set('rd2.tips.' + QUESTS[S.qi].id, tips); else if (E.cur) { E.cur.tips = tips; saveE(); } }
+const dayKey = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
+// place the reference solution with the real engine and report problems
+function checkPuzzle(q) {
+  uid = 1; S.room = { grid: q.room.grid, h: 250, floor: { ...q.room.floor }, wall: q.room.wall, shape: 'custom' }; S.sel = null;
+  computeRoom();
+  S.items = itemsFromSpec(q.open.map(([t, x, z]) => ({ t, rx: x, rz: z })));
+  for (const e of q.sol) { const w = solWorld(e); const def = DEFS[w.t]; const it = { id: 'i' + (uid++), ...w, col: w.col || defaultCol(def) }; if (def.mount !== 'floor') it.elev = def.elev; S.items.push(it); }
+  syncObjects(); placeAll(); buildRoom(); buildWalls(); updateCollisions();
+  const moved = S.items.filter(it => DEFS[it.t].mount === 'floor').filter(it => !q.sol.map(solWorld).some(w => w.t === it.t && Math.hypot(it.x - w.x, it.z - w.z) < 12));
+  const okOpen = S.items.filter(it => DEFS[it.t].mount === 'opening').every(it => !it.invalid);
+  return { ok: collisions.size === 0 && blocked.size === 0 && !moved.length && okOpen, coll: collisions.size, blocked: blocked.size, moved: moved.map(m => m.t) };
+}
+function makeEndless(seed, n, daily) {
+  for (let k = 0; k < 8; k++) {
+    const raw = generate(seed + k * 7777, n); if (!raw) continue;
+    const q = finalize({ ...raw, daily: !!daily, dayKey: daily ? seed : null, n });
+    const prevMode = S.mode; S.mode = 'endless'; EP = q; const chk = checkPuzzle(q); S.mode = prevMode;
+    if (chk.ok) return q;
+  }
+  return null;
+}
+function startEndless(kind, now) {
+  if (!now) { toast('Raum wird gebaut …'); setTimeout(() => startEndless(kind, true), 60); return; }
+  if (kind === 'new' || (kind === 'continue' && !E.run)) { E.run = { seed: Math.floor(Math.random() * 1e9), n: 1, streak: 0, stars: 0 }; E.cur = null; }
+  const daily = kind === 'daily';
+  const seed = daily ? dayKey() : E.run.seed + (E.run.skip || 0) * 31337, n = daily ? 6 : E.run.n;
+  enterMode('endless');
+  const q = makeEndless(seed, n, daily);
+  if (!q) { toast('Hoppla – versuch es noch einmal'); goHome(); return; }
+  EP = q;
+  const key = (daily ? 'd' : 'r') + seed + '_' + n;
+  const resume = E.cur && E.cur.key === key;
+  if (!resume) E.cur = { key, tips: 0, won: false };
+  saveE();
+  freshQuest(q);
+  const saved = resume ? lsGet('rd2.e.cur') : null;
+  if (saved) { try { restore(saved); } catch { freshQuest(q); } }
+  tips = E.cur.tips || 0;
+  resetHistory(); rollBackground(); questOpen = !isSmall();
+  renderTopbar(); renderCatalogChips(); renderCatalog(); resize(); resetCamera();
+  wonShown = evalQuest().every(r => r.done); renderQuest();
+  if (wonShown) spawnFigure(false);
+  if (!saved) showIntro(q);
+}
+function nextEndless() { if (!E.run) return; E.run.n++; E.run.skip = 0; E.cur = null; saveE(); lsSet('rd2.e.cur', ''); startEndless('continue'); }
+function skipEndless() { if (!E.run) return; E.run.skip = (E.run.skip || 0) + 1; if (E.run.streak) toast('Serie beendet – neuer Raum'); E.run.streak = 0; E.cur = null; saveE(); lsSet('rd2.e.cur', ''); startEndless('continue'); }
 function spawnFigure(animate) {
-  clearFigure(); const q = QUESTS[S.qi]; const ch = CHARACTERS[q.who];
+  clearFigure(); const q = curQ(); const ch = charOf(q);
   fig = figure(ch); const def = DEFS.pouf; const ps = { id: '__fig', t: 'pouf', x: R.cx, z: R.cz, rot: 0 };
   outer: for (let r = 0; r < 600; r += 10) { const n = Math.max(1, Math.round(r / 6)); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; ps.x = snapV(R.cx + Math.cos(a) * r); ps.z = snapV(R.cz + Math.sin(a) * r); if (fitsAt(def, ps.x, ps.z, 0) && !S.items.some(o => collides(ps, o))) break outer; } }
   fig.position.set(ps.x, 0, ps.z);
@@ -645,7 +713,7 @@ function confetti() {
   setTimeout(() => box.innerHTML = '', 4600);
 }
 function showIntro(q) {
-  const ch = CHARACTERS[q.who];
+  const ch = charOf(q);
   openModal('', `<div class="intro"><div class="intro-ava">${avatar(ch, 'neutral')}</div><div class="intro-txt"><h3>${ch.name}</h3><p class="bubble">${q.intro}</p></div></div>
     <h5>Das muss rein</h5><div class="inv-intro">${q.inv.map(e => `<div class="inv-chip"><img alt="" ${thumbs.get(e.t) ? `src="${thumbs.get(e.t)}"` : `data-thumb="${e.t}"`}><span>${e.n > 1 ? e.n + '× ' : ''}${DEFS[e.t].label}</span>${e.col ? `<b class="dot" style="background:${PAL[e.col].c}"></b>` : ''}</div>`).join('')}</div>
     <p class="hint">Alles muss reinpassen, nichts darf aneinanderstoßen – und Schranktüren, Schubladen und Stühle brauchen Platz zum Benutzen. Es gibt eine saubere Lösung!</p>
@@ -657,10 +725,10 @@ function showIntro(q) {
 /* Cameras                                                             */
 /* ================================================================== */
 function leftInset() { return S.mode !== 'home' && !isSmall() && !document.body.classList.contains('cat-collapsed') ? 352 : 0; }
-function rightInset() { return S.mode === 'quest' && !isSmall() ? 330 : 0; }
+function rightInset() { return isPuzzle() && !isSmall() ? 330 : 0; }
 function applyViewOffset() {
   const r = canvas.getBoundingClientRect(); const dx = (leftInset() - rightInset()) / 2;
-  const dy = S.mode === 'home' ? (isSmall() ? 90 : 60) : isSmall() ? (S.mode === 'quest' ? -45 : -12) : -22;
+  const dy = S.mode === 'home' ? (isSmall() ? 90 : 60) : isSmall() ? (isPuzzle() ? -45 : -12) : -22;
   for (const c of [persp, ortho]) { if (dx || dy) c.setViewOffset(r.width, r.height, -dx, dy, r.width, r.height); else c.clearViewOffset(); }
 }
 function resize() { const r = canvas.parentElement.getBoundingClientRect(); renderer.setSize(r.width, r.height, false); persp.aspect = r.width / r.height; persp.updateProjectionMatrix(); updateOrtho(); applyViewOffset(); req(); }
@@ -741,16 +809,16 @@ function pump() {
 /* ================================================================== */
 let catFilter = 'all', search = '';
 function renderCatalogChips() {
-  if (S.mode === 'quest') { $('#cat-chips').innerHTML = ''; return; }
+  if (isPuzzle()) { $('#cat-chips').innerHTML = ''; return; }
   const chips = [`<button class="chip ${catFilter === 'all' ? 'on' : ''}" data-cat="all">Alle</button>`];
   for (const c of CATEGORIES) if (ITEMS.some(i => i.cat === c.id)) chips.push(`<button class="chip ${catFilter === c.id ? 'on' : ''}" data-cat="${c.id}">${c.name}</button>`);
   $('#cat-chips').innerHTML = chips.join('');
 }
 function renderCatalog() {
-  document.body.classList.toggle('inv-mode', S.mode === 'quest');
-  $('#cat-title').textContent = S.mode === 'quest' ? 'Inventar' : 'Möbel';
+  document.body.classList.toggle('inv-mode', isPuzzle());
+  $('#cat-title').textContent = isPuzzle() ? 'Inventar' : 'Möbel';
   const grid = $('#cat-grid');
-  if (S.mode === 'quest') {
+  if (isPuzzle()) {
     const inv = invStatus();
     grid.innerHTML = `<div class="cards">${inv.map(e => { const left = Math.max(0, e.n - e.placed); const d = DEFS[e.t];
       return `<button class="card ${left ? '' : 'used'}" data-add="${e.t}" ${left ? '' : 'disabled'} title="${d.label}">
@@ -814,7 +882,7 @@ function gridSVG(grid, cls = '') {
   return `<svg viewBox="-4 -4 108 108" class="gridsvg ${cls}">${r}</svg>`;
 }
 function openRoomModal() {
-  const g = S.room.grid; const W = g[0].length, D = g.length; const quest = S.mode === 'quest';
+  const g = S.room.grid; const W = g[0].length, D = g.length; const quest = isPuzzle();
   const scroll = $('#modal-body') ? $('#modal-body').scrollTop : 0; const wasOpen = !$('#modal').classList.contains('hidden') && $('#modal').classList.contains('room-modal');
   openModal(quest ? 'Farben' : 'Raum', `
     ${quest ? '' : `<h5>Form</h5><div class="shapes">${SHAPES.map(sh => `<button class="shape ${S.room.shape === sh.id ? 'on' : ''}" data-shape="${sh.id}">${gridSVG(sh.make(8, 7))}<span>${sh.name}</span></button>`).join('')}</div>
@@ -836,6 +904,17 @@ function changeRoom(shape, W, D) {
 }
 function showHome(view) {
   const h = $('#home'); h.classList.remove('hidden');
+  if (view === 'endless') {
+    const dk = dayKey(); const dst = E.daily[dk] || 0;
+    $('#home-card').innerHTML = `<button class="icon-btn back" data-h="start" aria-label="Zurück">${ICONS.back}</button><div class="logo-big e">${ICONS.infinity}</div><h2>Endlos</h2>
+      <p class="lead">Jeder Raum wird neu ausgedacht – und jeder hat garantiert eine saubere Lösung. Mit jedem Raum wird es kniffliger.</p>
+      <div class="stats"><div><b>${E.best}</b><span>Rekord-Serie</span></div><div><b>${E.solved}</b><span>Räume gelöst</span></div><div><b>${E.stars}</b><span>Sterne</span></div></div>
+      <div class="e-actions">
+        ${E.run ? `<button class="btn primary big wide" data-h="e-go"><span>Weiterspielen · Raum ${E.run.n}</span>${ICONS.arrow}</button><button class="btn wide" data-h="e-new">Neue Serie starten</button>` : `<button class="btn primary big wide" data-h="e-new"><span>Serie starten</span>${ICONS.arrow}</button>`}
+        <button class="btn wide day" data-h="e-day">${ICONS.calendar}<span>Tagesrätsel ${new Date().toLocaleDateString('de-DE', { day: 'numeric', month: 'long' })}</span>${dst ? `<em class="mini-stars">${[0, 1, 2].map(k => `<span class="${k < dst ? '' : 'off'}">${ICONS.star}</span>`).join('')}</em>` : ''}</button>
+      </div>`;
+    return;
+  }
   if (view === 'levels') {
     const card = (q, i) => { const unlocked = i === 0 || progress[QUESTS[i - 1].id] || progress[q.id]; const st = +progress[q.id] || 0; const ch = CHARACTERS[q.who];
       return `<button class="level ${st ? 'done' : ''} ${unlocked ? '' : 'locked'}" ${unlocked ? `data-level="${i}"` : 'disabled'}><span class="lv-ava">${avatar(ch, st ? 'happy' : 'neutral')}</span><span class="lv-n">${i + 1}</span><b>${ch.name}</b><small>${q.title}</small>${st ? `<span class="lv-stars">${[0, 1, 2].map(k => `<span class="${k < st ? '' : 'off'}">${ICONS.star}</span>`).join('')}</span>` : ''}${unlocked ? '' : `<span class="lv-lock">${ICONS.lock}</span>`}</button>`; };
@@ -846,6 +925,7 @@ function showHome(view) {
     $('#home-card').innerHTML = `<div class="logo-big">${ICONS.logo}</div><h1>Room Designer</h1><p class="lead">Bau dir dein Traumzimmer – oder hilf deinen Freunden!</p>
       <div class="modes">
         <button class="mode m-free" data-h="free"><span class="m-ic">${ICONS.brush}</span><b>Frei einrichten</b><small>Raum bauen, Möbel stellen, Farben wählen</small></button>
+        <button class="mode m-endless" data-h="endless"><span class="m-ic">${ICONS.infinity}</span><b>Endlos</b><small>${E.best ? `Rekord: ${E.best} Räume am Stück` : 'Immer neue Rätsel-Räume'}</small></button>
         <button class="mode m-quest" data-h="levels"><span class="m-ic">${ICONS.star}</span><b>Quests</b><small>${nDone} von ${QUESTS.length} Rätseln gelöst · ${nStars} Sterne</small></button>
       </div>`;
   }
@@ -853,7 +933,7 @@ function showHome(view) {
 function hideHome() { $('#home').classList.add('hidden'); }
 function renderTopbar() {
   const b = $('#btn-room');
-  if (S.mode === 'quest') { b.innerHTML = `${ICONS.palette}<span>Farben</span>`; }
+  if (isPuzzle()) { b.innerHTML = `${ICONS.palette}<span>Farben</span>`; }
   else { b.innerHTML = `${ICONS.room}<span>Raum</span>`; }
   $$('.free-only').forEach(e => e.classList.toggle('hidden', S.mode !== 'free'));
 }
@@ -899,7 +979,7 @@ function wire() {
   $('#home').onclick = e => {
     const b = e.target.closest('[data-h],[data-level]'); if (!b) return;
     if (b.dataset.level !== undefined) return startQuest(+b.dataset.level);
-    const h = b.dataset.h; if (h === 'free') startFree(); else showHome(h);
+    const h = b.dataset.h; if (h === 'free') startFree(); else if (h === 'e-new') startEndless('new'); else if (h === 'e-go') startEndless('continue'); else if (h === 'e-day') startEndless('daily'); else showHome(h);
   };
   $('#cat-chips').onclick = e => { const b = e.target.closest('[data-cat]'); if (!b) return; catFilter = b.dataset.cat; renderCatalogChips(); renderCatalog(); $('#cat-grid').scrollTop = 0; };
   $('#cat-search').oninput = e => { search = e.target.value; renderCatalog(); };
@@ -917,7 +997,9 @@ function wire() {
   $('#quest').onclick = e => {
     const b = e.target.closest('[data-q]'); if (!b) return; const q = b.dataset.q;
     if (q === 'toggle') { questOpen = !questOpen; renderQuest(); }
-    if (q === 'next') startQuest(S.qi + 1); if (q === 'levels') { goHome(); showHome('levels'); }
+    if (q === 'next') { if (S.mode === 'endless') nextEndless(); else startQuest(S.qi + 1); }
+    if (q === 'levels') { const m = S.mode; goHome(); showHome(m === 'endless' ? 'endless' : 'levels'); }
+    if (q === 'skip') skipEndless();
     if (q === 'reset') resetQuest();
     if (q === 'tip') giveTip();
   };
@@ -967,4 +1049,4 @@ function boot() {
   requestAnimationFrame(() => document.body.classList.add('ready'));
 }
 boot();
-window.__rd = { applySolution, blocked: () => blocked, fig: () => fig, S, DEFS, thumbs, objs, cam: () => cam, collisions: () => collisions, addItem, select, setView, loadPreset, startQuest, startFree, goHome, evalQuest, req, R: () => R };
+window.__rd = { makeEndless, startEndless, generate, checkPuzzle, E: () => E, applySolution, blocked: () => blocked, fig: () => fig, S, DEFS, thumbs, objs, cam: () => cam, collisions: () => collisions, addItem, select, setView, loadPreset, startQuest, startFree, goHome, evalQuest, req, R: () => R };

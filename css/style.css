@@ -291,3 +291,21 @@ body.inv-mode .search, body.inv-mode #cat-chips { display: none; }
 .inv-chip img { width: 40px; height: 40px; flex: none; object-fit: contain; }
 .inv-chip span { flex: 1; }
 .inv-chip .dot { width: 16px; height: 16px; }
+
+/* ---------- endless ---------- */
+.modes { grid-template-columns: repeat(3, 1fr); }
+.mode.m-endless { background: #d9f5e5; }
+.logo-big.e { width: 76px; height: 76px; margin: 0 auto; border-radius: 50%; background: #d9f5e5; border: var(--b); display: grid; place-items: center; }
+.logo-big.e .ic { width: 46px; height: 46px; animation: bob 2.6s ease-in-out infinite; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 4px 0 18px; }
+.stats div { border: var(--b); border-radius: 16px; background: #fff; padding: 10px 6px; display: flex; flex-direction: column; }
+.stats b { font: 700 30px/1.1 var(--display); }
+.stats span { font-size: 13px; color: var(--muted); font-weight: 800; }
+.e-actions { display: flex; flex-direction: column; gap: 10px; }
+.btn.day { background: #fff3b8; }
+.mini-stars { display: flex; margin-left: 4px; }
+.mini-stars .ic { width: 18px; height: 18px; }
+@media (max-width: 760px) { .modes { grid-template-columns: 1fr; } }
+@media (min-width: 761px) { .home-card { width: min(680px, 100%); } }
+
+.q-body .btn-row .btn { flex: 1 1 40%; }
